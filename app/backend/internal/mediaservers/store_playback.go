@@ -350,6 +350,16 @@ func addPlaybackLabels(ctx context.Context, q database.Lister, groups ...[]playb
 // playbackShow names the show of an episode ("Show · Episode"), or the movie.
 const playbackShow = "CASE WHEN instr(title, ' · ') > 0 THEN substr(title, 1, instr(title, ' · ') - 1) ELSE title END"
 
+// playbackLibrariesFrom returns the subquery for distinct non-empty libraries in scope.
+func playbackLibrariesFrom(scope string) string {
+	return "(SELECT DISTINCT library FROM plex_playbacks WHERE " + scope + " AND library <> '')"
+}
+
+// playbackRankFrom returns the subquery for ranking ended plays by key within where.
+func playbackRankFrom(key, name, where string, extra ...string) string {
+	return "(SELECT " + key + " AS rank_key, MAX(" + name + ") AS name, COUNT(*) AS plays, COALESCE(SUM(watch_ms), 0) AS watch_ms FROM plex_playbacks WHERE " + where + strings.Join(extra, "") + " GROUP BY 1)"
+}
+
 // readPlayback reads one server, or every server when m has no id.
 func readPlayback(ctx context.Context, q watchReader, m domain.MediaServer, filter playbackFilter, now time.Time) (playbackPage, error) {
 	out := playbackPage{Name: m.Name, Enabled: m.MonitorPlayback}
@@ -403,7 +413,7 @@ func readPlayback(ctx context.Context, q watchReader, m domain.MediaServer, filt
 		return out, err
 	}
 	out.Libraries, err = database.Select[playbackLibrary](ctx, q,
-		"(SELECT DISTINCT library FROM plex_playbacks WHERE "+scope+" AND library <> '')", "1=1 ORDER BY lower(library), library", scopeArgs...)
+		playbackLibrariesFrom(scope), "1=1 ORDER BY lower(library), library", scopeArgs...)
 	if err != nil {
 		return out, err
 	}
@@ -437,8 +447,7 @@ func readPlayback(ctx context.Context, q watchReader, m domain.MediaServer, filt
 		return out, err
 	}
 	rank := func(key, name string, extra ...string) ([]playbackRank, error) {
-		return database.Select[playbackRank](ctx, q, "(SELECT "+key+" AS rank_key, MAX("+name+") AS name, COUNT(*) AS plays, COALESCE(SUM(watch_ms), 0) AS watch_ms FROM plex_playbacks WHERE "+where+strings.Join(extra, "")+
-			" GROUP BY 1)", "1=1 ORDER BY watch_ms DESC, plays DESC, rank_key LIMIT 5", args...)
+		return database.Select[playbackRank](ctx, q, playbackRankFrom(key, name, where, extra...), "1=1 ORDER BY watch_ms DESC, plays DESC, rank_key LIMIT 5", args...)
 	}
 	out.TopTitles, err = rank("COALESCE('#' || title_id, CASE WHEN instr(title, ' · ') > 0 THEN lower("+playbackShow+") ELSE "+untitled+" END)", playbackShow)
 	if err != nil {
