@@ -118,3 +118,25 @@ func mustUsage(t *testing.T, c LookupCache) []CacheUse {
 	}
 	return u
 }
+
+func TestLookupCacheUsageQueryPlan(t *testing.T) {
+	t.Parallel()
+	c, s := usageCache(t)
+	ctx, now := context.Background(), time.Now()
+	if err := c.Put(ctx, "details|1", []byte(`{"a":1}`), now, now.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Put(ctx, "wiki|1", []byte(`{"b":2}`), now, now.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+
+	usagePlan := explainLookupPlan(t, s.Read(), usageSQL)
+	if !strings.Contains(usagePlan, "COVERING INDEX lookup_cache_kind_bytes") || strings.Contains(usagePlan, "TEMP B-TREE FOR GROUP BY") {
+		t.Errorf("usageSQL plan: %s", usagePlan)
+	}
+
+	capPlan := explainLookupPlan(t, s.Read(), capTotalSQL)
+	if !strings.Contains(capPlan, "COVERING INDEX lookup_cache_kind_bytes") {
+		t.Errorf("capTotalSQL plan: %s", capPlan)
+	}
+}

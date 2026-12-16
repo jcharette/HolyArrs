@@ -20,10 +20,15 @@ type CacheUse struct {
 // held for long.
 const clearBatch = 1000
 
+const (
+	usageSQL = `SELECT CASE WHEN instr(key,'|')>0 THEN substr(key,1,instr(key,'|')-1) ELSE 'other' END AS kind,
+		count(*), coalesce(sum(length(body)+length(key)),0) FROM lookup_cache GROUP BY kind ORDER BY 3 DESC`
+	capTotalSQL = "SELECT coalesce(sum(length(body)+length(key)),0) FROM lookup_cache"
+)
+
 // Usage lists what each kind of kept answer takes (stored bytes).
 func (c LookupCache) Usage(ctx context.Context) ([]CacheUse, error) {
-	rows, err := c.Store.Read().QueryContext(ctx, `SELECT CASE WHEN instr(key,'|')>0 THEN substr(key,1,instr(key,'|')-1) ELSE 'other' END AS kind,
-		count(*), coalesce(sum(length(body)+length(key)),0) FROM lookup_cache GROUP BY kind ORDER BY 3 DESC`)
+	rows, err := c.Store.Read().QueryContext(ctx, usageSQL)
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +82,7 @@ func (c LookupCache) CapTo(ctx context.Context, max int64) (int64, error) {
 		return 0, nil
 	}
 	var total int64
-	if err := c.Store.Read().QueryRowContext(ctx, "SELECT coalesce(sum(length(body)+length(key)),0) FROM lookup_cache").Scan(&total); err != nil || total <= max {
+	if err := c.Store.Read().QueryRowContext(ctx, capTotalSQL).Scan(&total); err != nil || total <= max {
 		return 0, err
 	}
 	excess := total - max + max/10
