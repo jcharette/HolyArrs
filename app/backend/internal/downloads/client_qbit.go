@@ -14,6 +14,7 @@ import (
 	"net/http/cookiejar"
 	"net/url"
 	"path"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -227,6 +228,14 @@ func (q *Qbittorrent) Add(ctx context.Context, r AddRequest) (string, error) {
 			_ = mw.WriteField("stopped", "true")
 			_ = mw.WriteField("paused", "true")
 		}
+		if r.SeedGoal != nil {
+			if r.SeedGoal.Ratio != nil {
+				_ = mw.WriteField("ratioLimit", strconv.FormatFloat(*r.SeedGoal.Ratio, 'f', -1, 64))
+			}
+			if r.SeedGoal.Minutes != nil {
+				_ = mw.WriteField("seedingTimeLimit", strconv.Itoa(*r.SeedGoal.Minutes))
+			}
+		}
 		w, werr := mw.CreateFormFile("torrents", "release.torrent")
 		if werr != nil {
 			return "", werr
@@ -246,6 +255,14 @@ func (q *Qbittorrent) Add(ctx context.Context, r AddRequest) (string, error) {
 			// A stopped magnet never fetches its file list, so it runs until the list
 			// arrives and qBittorrent (4.5+) stops it then, before any file data.
 			f.Set("stopCondition", "MetadataReceived")
+		}
+		if r.SeedGoal != nil {
+			if r.SeedGoal.Ratio != nil {
+				f.Set("ratioLimit", strconv.FormatFloat(*r.SeedGoal.Ratio, 'f', -1, 64))
+			}
+			if r.SeedGoal.Minutes != nil {
+				f.Set("seedingTimeLimit", strconv.Itoa(*r.SeedGoal.Minutes))
+			}
 		}
 		code, b, err = q.callRaw(ctx, "torrents/add", "application/x-www-form-urlencoded", []byte(f.Encode()), http.StatusConflict)
 	}

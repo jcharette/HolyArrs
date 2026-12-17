@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"time"
+
+	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 )
 
 // State values every engine maps its own states onto.
@@ -51,6 +53,8 @@ type AddRequest struct {
 	Skip map[string]bool
 	// Stopped adds the torrent without starting it, so its files can be chosen first (qBittorrent).
 	Stopped bool
+	// SeedGoal hands the Source's ratio or seeding-time goal to the client on add (qBittorrent).
+	SeedGoal *domain.SeedGoal
 }
 
 // File is one file inside a download.

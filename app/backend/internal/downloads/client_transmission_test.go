@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -471,3 +472,48 @@ func newTransmissionHarness(t *testing.T, modern bool) (conformance, *fakeTransm
 }
 
 func transmissionHarness(t *testing.T) conformance { c, _ := newTransmissionHarness(t, true); return c }
+
+func TestTransmissionSetSeedRatio(t *testing.T) {
+	for _, modern := range []bool{false, true} {
+		name := "legacy"
+		if modern {
+			name = "modern"
+		}
+		t.Run(name, func(t *testing.T) {
+			var got map[string]any
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				b, _ := io.ReadAll(r.Body)
+				_ = json.Unmarshal(b, &got)
+				if modern {
+					_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{}}`))
+				} else {
+					_, _ = w.Write([]byte(`{"tag":1,"result":"success"}`))
+				}
+			}))
+			defer srv.Close()
+			tr := NewTransmission(srv.URL, "", "", nil)
+			tr.modern = modern
+			if err := tr.setSeedRatio(context.Background(), strings.ToUpper(hash), 2.25); err != nil {
+				t.Fatal(err)
+			}
+			wantMethod, wantArgsKey, wantRatioKey, wantModeKey := "torrent-set", "arguments", "seedRatioLimit", "seedRatioMode"
+			if modern {
+				wantMethod, wantArgsKey, wantRatioKey, wantModeKey = "torrent_set", "params", "seed_ratio_limit", "seed_ratio_mode"
+			}
+			if got["method"] != wantMethod {
+				t.Fatalf("method = %v, want %s", got["method"], wantMethod)
+			}
+			args, _ := got[wantArgsKey].(map[string]any)
+			ids, _ := args["ids"].([]any)
+			if len(ids) != 1 || ids[0] != hash {
+				t.Fatalf("ids = %v, want [%s]", args["ids"], hash)
+			}
+			if args[wantRatioKey] != 2.25 || args[wantModeKey] != float64(1) {
+				t.Fatalf("args = %v", args)
+			}
+			if err := tr.setSeedRatio(context.Background(), "bad", 2.0); !errors.Is(err, errBadHash) {
+				t.Fatalf("bad hash err = %v, want errBadHash", err)
+			}
+		})
+	}
+}

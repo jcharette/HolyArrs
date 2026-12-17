@@ -28,6 +28,7 @@ var transmissionNames = map[string]string{
 	"metadataPercentComplete": "metadata_percent_complete", "rateDownload": "rate_download", "rateUpload": "rate_upload", "peersSendingToUs": "peers_sending_to_us", "peersGettingFromUs": "peers_getting_from_us", "bytesCompleted": "bytes_completed",
 	"isFinished": "is_finished", "errorString": "error_string", "recheckProgress": "recheck_progress",
 	"torrent-added": "torrent_added", "torrent-duplicate": "torrent_duplicate", "delete-local-data": "delete_local_data",
+	"seedRatioLimit": "seed_ratio_limit", "seedRatioMode": "seed_ratio_mode",
 }
 
 // Transmission is a Client for the Transmission RPC API.
@@ -269,6 +270,15 @@ func (tr *Transmission) Add(ctx context.Context, r AddRequest) (string, error) {
 		return "", errors.Join(ErrUncertain, errors.New("the torrent belongs to another download"))
 	}
 	return got, nil
+}
+
+// setSeedRatio sets one torrent's per-torrent ratio limit in Transmission (mode 1 overrides global limits).
+func (tr *Transmission) setSeedRatio(ctx context.Context, id string, ratio float64) error {
+	id = strings.ToLower(id)
+	if !releasename.ValidInfoHash(id) {
+		return errBadHash
+	}
+	return tr.call(ctx, "torrent-set", map[string]any{"ids": []string{id}, "seedRatioLimit": ratio, "seedRatioMode": 1}, nil)
 }
 
 // Remove deletes the torrent, and its data when deleteFiles is set.

@@ -7,10 +7,13 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 )
 
 const hash = "29be7bfa8759643f2d5dac9f94d516c3378696ed"
@@ -542,5 +545,65 @@ func TestQbitAddUnreachableIsAPlainError(t *testing.T) {
 	_, err := NewQbittorrent(base, nil).Add(context.Background(), AddRequest{URL: "magnet:?xt=urn:btih:" + hash, InfoHash: hash})
 	if err == nil || errors.Is(err, ErrUncertain) {
 		t.Fatalf("unreachable qBittorrent: %v", err)
+	}
+}
+
+func TestQbitAddSendsSeedGoal(t *testing.T) {
+	ratio := 1.5
+	mins := 90
+	cases := []struct {
+		name     string
+		file     []byte
+		goal     *domain.SeedGoal
+		wantRat  string
+		wantMins string
+	}{
+		{"torrent file both", []byte("d4:infod4:name4:Dunee"), &domain.SeedGoal{Ratio: &ratio, Minutes: &mins}, "1.5", "90"},
+		{"magnet both", nil, &domain.SeedGoal{Ratio: &ratio, Minutes: &mins}, "1.5", "90"},
+		{"magnet ratio only", nil, &domain.SeedGoal{Ratio: &ratio}, "1.5", ""},
+		{"torrent file minutes only", []byte("d4:infod4:name4:Dunee"), &domain.SeedGoal{Minutes: &mins}, "", "90"},
+		{"magnet nil goal", nil, nil, "", ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			var gotRatio, gotMins string
+			s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/api/v2/torrents/createCategory":
+					w.WriteHeader(http.StatusOK)
+				case "/api/v2/torrents/add":
+					if c.file != nil {
+						if err := r.ParseMultipartForm(1 << 20); err != nil {
+							t.Fatal(err)
+						}
+						gotRatio = r.FormValue("ratioLimit")
+						gotMins = r.FormValue("seedingTimeLimit")
+					} else {
+						b, _ := io.ReadAll(r.Body)
+						vals, err := url.ParseQuery(string(b))
+						if err != nil {
+							t.Fatal(err)
+						}
+						gotRatio = vals.Get("ratioLimit")
+						gotMins = vals.Get("seedingTimeLimit")
+					}
+					_, _ = w.Write([]byte("Ok."))
+				}
+			}))
+			defer s.Close()
+			_, err := NewQbittorrent(s.URL, nil).Add(context.Background(), AddRequest{
+				URL:      "magnet:?xt=urn:btih:" + hash,
+				File:     c.file,
+				Category: "holyarrs",
+				InfoHash: hash,
+				SeedGoal: c.goal,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if gotRatio != c.wantRat || gotMins != c.wantMins {
+				t.Fatalf("got ratioLimit=%q seedingTimeLimit=%q, want %q %q", gotRatio, gotMins, c.wantRat, c.wantMins)
+			}
+		})
 	}
 }
