@@ -20,11 +20,12 @@
 		return () => clearTimeout(later);
 	});
 	const list = $derived(data?.matches ?? []);
-	const words = $derived(bannerWords(list.length));
+	const count = $derived(data?.counts?.unsure ?? list.length);
+	const words = $derived(bannerWords(count));
 
 	// The banner row is gone: the toolbar's match button opens this same sheet.
 	$effect(() => {
-		matchBar.count = list.length;
+		matchBar.count = count;
 		matchBar.words = words;
 		matchBar.open = () => (open = true);
 		return () => {
@@ -75,32 +76,34 @@
 </script>
 
 <Sheet bind:open title={t('downloads.cm.title')} description={t('downloads.cm.desc')} size="md">
-	<ul class="ml" data-testid="dl-match-list">
-		{#each list as m (m.id)}
-			<li class="mi">
-				<p class="mn" title={m.name}>{m.name}</p>
-				{#if m.candidates.length}
-					<div class="cs">
-						{#each m.candidates as c (c.id)}
-							<button type="button" class="cand" disabled={busy === m.id} onclick={() => pick(m, { candidate: c.id })} data-testid="dl-match-pick">
-								<span class="cp">{#if c.poster}<img src={c.poster} alt="" loading="lazy" />{/if}</span>
-								<span class="cn">{c.name}</span>
-								<span class="cy">{candidateLine(c)}</span>
-							</button>
-						{/each}
+	{#if open}
+		<ul class="ml" data-testid="dl-match-list">
+			{#each list as m (m.id)}
+				<li class="mi">
+					<p class="mn" title={m.name}>{m.name}</p>
+					{#if m.candidates.length}
+						<div class="cs">
+							{#each m.candidates as c (c.id)}
+								<button type="button" class="cand" disabled={busy === m.id} onclick={() => pick(m, { candidate: c.id })} data-testid="dl-match-pick">
+									<span class="cp">{#if c.poster}<img src={c.poster} alt="" loading="lazy" />{/if}</span>
+									<span class="cn">{c.name}</span>
+									<span class="cy">{candidateLine(c)}</span>
+								</button>
+							{/each}
+						</div>
+					{:else}
+						<p class="none">{t('downloads.cm.none')}</p>
+					{/if}
+					<div class="ma">
+						<button type="button" class="lk" disabled={busy === m.id} onclick={() => pick(m, { not_media: true })}>{t('downloads.cm.notMedia')}</button>
+						<button type="button" class="lk" disabled={busy === m.id} onclick={() => pick(m, { skip: true })}>{t('downloads.cm.skip')}</button>
 					</div>
-				{:else}
-					<p class="none">{t('downloads.cm.none')}</p>
-				{/if}
-				<div class="ma">
-					<button type="button" class="lk" disabled={busy === m.id} onclick={() => pick(m, { not_media: true })}>{t('downloads.cm.notMedia')}</button>
-					<button type="button" class="lk" disabled={busy === m.id} onclick={() => pick(m, { skip: true })}>{t('downloads.cm.skip')}</button>
-				</div>
-			</li>
-		{:else}
-			<li class="none">{t('downloads.cm.every')}</li>
-		{/each}
-	</ul>
+				</li>
+			{:else}
+				<li class="none">{t('downloads.cm.every')}</li>
+			{/each}
+		</ul>
+	{/if}
 	{#snippet footer()}
 		<Button variant="plain" onclick={matchNow} busy={running} disabled={running}>{t('downloads.cm.matchNow')}</Button>
 		<Button onclick={() => (open = false)}>{t('downloads.cm.done')}</Button>
