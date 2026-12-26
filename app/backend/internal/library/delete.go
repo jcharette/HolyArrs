@@ -48,6 +48,9 @@ type RemoveChoice struct {
 	// OnlyFolder refuses the delete when it would take a file from any other
 	// Library folder (a clean-up rule for one folder).
 	OnlyFolder *int64 `json:"-"`
+	// InSight makes a delete nobody is watching (a clean-up rule) wait while
+	// a File it takes is out of sight (outOfSight): then nothing changes.
+	InSight bool `json:"-"`
 }
 
 // RemoveFile is one File in a delete. Paths are relative to the Library
@@ -110,6 +113,8 @@ type RemovePlan struct {
 	// Downloads still running for the movie are left in their Downloader.
 	ActiveDownloads int `json:"active_downloads"`
 	itemIDs         []int64
+	// Waits says why an InSight delete has to wait for an episode, by its id.
+	Waits map[int64]error `json:"-"`
 }
 
 // ItemIDs are the episode or track Items a partial removal ends.
@@ -170,6 +175,11 @@ func planFile(ctx context.Context, db Reader, p *RemovePlan, t mediafiles.Title,
 	}
 	if err := database.Get(ctx, db, "library_folders", v.LibraryFolderID, &lf); err != nil {
 		return err
+	}
+	if c.InSight {
+		if err := outOfSight(ctx, db, lf, f, now); err != nil {
+			return err
+		}
 	}
 	rf := RemoveFile{FileID: f.ID, LibraryFolderID: lf.ID, Origin: f.Origin, Path: f.RelativePath, Protected: f.Protected, root: lf.Path}
 	if f.Protected {

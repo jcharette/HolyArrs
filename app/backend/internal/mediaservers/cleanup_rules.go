@@ -432,49 +432,26 @@ func stillLeaves(marked, leaves time.Time, graceDays int) time.Time {
 	return leaves
 }
 
-// foldersThere caches importer.FolderThere per Library folder for one run,
-// so an unmounted share is checked and logged once instead of per title.
-func (c *Cleanup) foldersThere(ctx context.Context, snap *cleanupSnap) func(folders []int64) bool {
-	if snap == nil {
-		return func([]int64) bool { return true }
-	}
-	byID := map[int64]mediafiles.LibraryFolder{}
-	loaded := false
-	checked := map[int64]bool{}
+// foldersThere caches importer.FolderThere per Library folder, so a share
+// that is not mounted is looked at and logged once instead of per title, and
+// before a delete takes the file lock. The delete itself looks at each file
+// (library.RemoveChoice.InSight).
+func (c *Cleanup) foldersThere(ctx context.Context) func(folders []int64) bool {
+	away := map[int64]bool{}
 	return func(folders []int64) bool {
-		if len(folders) == 0 {
-			return true
-		}
-		if !loaded {
-			loaded = true
-			lfs, err := database.Select[mediafiles.LibraryFolder](ctx, c.Store.Read(), "library_folders", "1=1 ORDER BY id")
-			if err != nil {
-				log.Printf("clean-up rules: read library folders: %v", err)
-				return false
-			}
-			for _, lf := range lfs {
-				byID[lf.ID] = lf
-			}
-		}
-		for _, fid := range folders {
-			ok, done := checked[fid]
-			if !done {
-				lf, exists := byID[fid]
-				if !exists {
-					ok = false
-				} else if err := importer.FolderThere(ctx, c.Store.Read(), lf); err != nil {
-					log.Printf("clean-up rules: library folder %q waits: %v", lf.Label, err)
-					ok = false
-				} else {
-					ok = true
+		return !slices.ContainsFunc(folders, func(id int64) bool {
+			if _, done := away[id]; !done {
+				var lf mediafiles.LibraryFolder
+				err := database.Get(ctx, c.Store.Read(), "library_folders", id, &lf)
+				if err == nil {
+					err = importer.FolderThere(ctx, c.Store.Read(), lf)
 				}
-				checked[fid] = ok
+				if away[id] = err != nil; err != nil {
+					log.Printf("clean-up rules: library folder %q waits: %v", lf.Label, err)
+				}
 			}
-			if !ok {
-				return false
-			}
-		}
-		return true
+			return away[id]
+		})
 	}
 }
 
@@ -485,12 +462,10 @@ func (c *Cleanup) removeDue(ctx context.Context, by domain.Actor, marks map[int6
 		return
 	}
 	foldersOf := map[int64][]int64{}
-	if snap != nil {
-		for _, t := range snap.titles {
-			foldersOf[t.ID] = t.Folders
-		}
+	for _, t := range snap.titles {
+		foldersOf[t.ID] = t.Folders
 	}
-	okFolder := c.foldersThere(ctx, snap)
+	okFolder := c.foldersThere(ctx)
 	var due []cleanupMark
 	for _, m := range marks {
 		if !m.LeavesAt.After(now) && !held[m.TitleID] {
@@ -514,7 +489,7 @@ func (c *Cleanup) removeDue(ctx context.Context, by domain.Actor, marks map[int6
 		if !okFolder(foldersOf[m.TitleID]) {
 			continue // leave for the next run while its folder can't be trusted (#3009)
 		}
-		_, err := c.Remove(ctx, m.TitleID, library.RemoveChoice{DeleteFiles: true, NeverAdd: rules[m.RuleID].NeverAdd, OnlyFolder: rules[m.RuleID].LibraryFolderID}, true, by)
+		_, err := c.Remove(ctx, m.TitleID, library.RemoveChoice{DeleteFiles: true, NeverAdd: rules[m.RuleID].NeverAdd, OnlyFolder: rules[m.RuleID].LibraryFolderID, InSight: true}, true, by)
 		if err != nil {
 			log.Printf("clean-up rules: title %d: %v", m.TitleID, err)
 			continue

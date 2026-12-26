@@ -469,7 +469,7 @@ func TestCleanupRunLimits(t *testing.T) {
 				marks[int64(i+1000)] = cleanupMark{TitleID: int64(i + 1000), RuleID: 1, Bytes: c.bytes, LeavesAt: now.Add(-time.Hour)}
 			}
 			res := CleanupRunResult{}
-			cl.removeDue(context.Background(), domain.System, marks, nil, map[int64]CleanupRule{}, nil, now, &res)
+			cl.removeDue(context.Background(), domain.System, marks, nil, map[int64]CleanupRule{}, &cleanupSnap{}, now, &res)
 			if res.Removed != c.want || removed != c.want {
 				t.Fatalf("removed %d (%d calls), want %d", res.Removed, removed, c.want)
 			}

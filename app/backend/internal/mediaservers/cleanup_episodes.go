@@ -276,7 +276,7 @@ func (c *Cleanup) removeDueEpisodes(ctx context.Context, by domain.Actor, marks 
 			}
 		}
 	}
-	okFolder := c.foldersThere(ctx, snap)
+	okFolder := c.foldersThere(ctx)
 	type show struct {
 		id    int64
 		only  *int64 // the one Library folder its rule is for
@@ -286,8 +286,8 @@ func (c *Cleanup) removeDueEpisodes(ctx context.Context, by domain.Actor, marks 
 	}
 	shows := map[[2]int64]*show{}
 	for _, m := range marks {
-		if m.LeavesAt.After(now) {
-			continue
+		if m.LeavesAt.After(now) || !okFolder(foldersOf[m.ItemID]) {
+			continue // not due, or its Library folder is not mounted (#3009)
 		}
 		key, only := [2]int64{m.TitleID}, rules[m.RuleID].LibraryFolderID
 		if only != nil {
@@ -346,33 +346,29 @@ func (c *Cleanup) removeDueEpisodes(ctx context.Context, by domain.Actor, marks 
 			}
 			sh.ids, sh.bytes = fit, b
 		}
-		// Check that every Library folder of these episodes is mounted (#3009).
-		var shFolders []int64
-		for _, id := range sh.ids {
-			shFolders = append(shFolders, foldersOf[id]...)
-		}
-		if !okFolder(shFolders) {
-			continue
-		}
 		// Check the plan first: an episode whose files would stay (hands-off
 		// or a look-only folder turned on since, a file protected since)
 		// keeps its mark and its keep up to date.
-		p, err := c.RemoveEpisodes(ctx, sh.id, library.RemoveScope{EpisodeIDs: sh.ids}, library.RemoveChoice{DeleteFiles: true}, false, by)
+		p, err := c.RemoveEpisodes(ctx, sh.id, library.RemoveScope{EpisodeIDs: sh.ids}, library.RemoveChoice{DeleteFiles: true, InSight: true}, false, by)
 		if err != nil || p.Skipped {
 			log.Printf("clean-up rules: episodes of title %d wait (protected or not planned): %v", sh.id, err)
 			continue
+		}
+		// So does one with a file out of sight.
+		for id, why := range p.Waits {
+			log.Printf("clean-up rules: episode %d of title %d waits: %v", id, sh.id, why)
 		}
 		held := map[int64]bool{}
 		for _, h := range p.Held {
 			held[h.FileID] = true
 		}
 		sh.ids = slices.DeleteFunc(sh.ids, func(id int64) bool {
-			return len(filesOf[id]) == 0 || slices.ContainsFunc(filesOf[id], func(f int64) bool { return !held[f] })
+			return p.Waits[id] != nil || len(filesOf[id]) == 0 || slices.ContainsFunc(filesOf[id], func(f int64) bool { return !held[f] })
 		})
 		if sh.ids = wholeFiles(sh.ids, filesOf, mates); len(sh.ids) == 0 {
 			continue
 		}
-		if _, err := c.RemoveEpisodes(ctx, sh.id, library.RemoveScope{EpisodeIDs: sh.ids}, library.RemoveChoice{DeleteFiles: true, OnlyFolder: sh.only}, true, by); err != nil {
+		if _, err := c.RemoveEpisodes(ctx, sh.id, library.RemoveScope{EpisodeIDs: sh.ids}, library.RemoveChoice{DeleteFiles: true, OnlyFolder: sh.only, InSight: true}, true, by); err != nil {
 			log.Printf("clean-up rules: episodes of title %d: %v", sh.id, err)
 			continue
 		}
