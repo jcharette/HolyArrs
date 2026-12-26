@@ -132,6 +132,8 @@ func evaluateEpisodes(r CleanupRule, s *cleanupSnap, now time.Time) []CleanupMat
 				Bytes: e.Bytes, Why: why, Skip: skip}
 			switch {
 			case m.Skip != "":
+			case e.TakenBack:
+				m.Skip = "keep" // somebody restored it after a rule deleted it (#3010)
 			case e.Protected:
 				m.Skip = "protected"
 			case e.Kept:

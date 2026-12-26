@@ -358,6 +358,8 @@ for (const line of [
 ]) handLines[line] = 'health';
 // backups restore.go: what a backup was made before.
 for (const line of ['before updating from {prev} to {version}', 'before updating the data ({parts})']) handLines[line] = 'backups';
+// library holding_restore.go: why an episode is back in the Library.
+for (const line of ['its file was restored', 'its file was restored after a clean-up rule deleted it']) handLines[line] = 'library';
 // importer and mediafiles judge: why a file was or was not imported.
 for (const line of ['{name} by clean name', '{name} ({year}) by clean name', '{name} ({year}) by clean name and year', '{name} ({year}) by clean name; the name says {year2}', 'holds {names}',
 	'a sample, not the full video', 'a sample, not the full video (it plays {n} minutes)', 'a sample, not the full video (it plays {n} seconds)']) handLines[line] = 'importer';

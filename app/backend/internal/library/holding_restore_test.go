@@ -61,9 +61,12 @@ func TestRestoreHeldBringsTheMovieBack(t *testing.T) {
 	if ti.State != "active" {
 		t.Fatalf("title %s", ti.State)
 	}
-	// Restoring a deleted title resets created_at to the restore time (#3010).
-	if !ti.CreatedAt.Equal(svc.now()) {
-		t.Fatalf("created_at = %v, want %v", ti.CreatedAt, svc.now())
+	// It does not look newly added (#3010).
+	if got := database.FormatTime(ti.CreatedAt); !strings.HasPrefix(got, "2025-01-01T") {
+		t.Fatalf("created_at = %v, want %v", got, oldCreated)
+	}
+	if keep, err := mediafiles.TitleKeep(ctx, s.Read(), id); err != nil || keep || res[0].Kept {
+		t.Fatalf("keep %v %v %+v: only a delete HolyArrs made on its own sets it", keep, err, res[0])
 	}
 	if sl := slotsOf(t, s, id); sl[0].State != mediafiles.SlotInLibrary {
 		t.Fatalf("slot %s", sl[0].State)

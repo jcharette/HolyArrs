@@ -127,6 +127,8 @@ type CleanupEpisode struct {
 	// show (a special, or another show's episode), which a rule never picks.
 	Folders []int64
 	Shared  bool
+	// TakenBack: a rule deleted it before and somebody restored it.
+	TakenBack bool
 }
 
 // CleanupEpisodes lists, per show, the episodes with a present file, specials
@@ -135,13 +137,14 @@ func CleanupEpisodes(ctx context.Context, db database.Lister) (map[int64][]Clean
 	rows, err := db.QueryContext(ctx, `SELECT i.title_id, i.id, json_extract(i.numbers, '$.season'), COALESCE(json_extract(i.numbers, '$.episode'), 0),
 		SUM(f.size), MAX(f.protected), group_concat(f.id), MAX(f.origin NOT IN ('imported', 'adopted') OR lf.look_only),
 		group_concat(DISTINCT lf.id), MAX(EXISTS (SELECT 1 FROM slots o JOIN items oi ON oi.id = o.item_id WHERE o.file_id = f.id
-			AND (oi.title_id != i.title_id OR NOT (oi.kind = 'episode' AND COALESCE(json_extract(oi.numbers, '$.season'), 0) > 0))))
+			AND (oi.title_id != i.title_id OR NOT (oi.kind = 'episode' AND COALESCE(json_extract(oi.numbers, '$.season'), 0) > 0)))),
+		MAX(s.taken_back)
 		FROM items i JOIN titles t ON t.id = i.title_id AND t.kind = 'show' AND t.state != 'removed'
-		JOIN (SELECT DISTINCT item_id, file_id FROM slots WHERE file_id IS NOT NULL) s ON s.item_id = i.id
+		JOIN (SELECT item_id, file_id, MAX(COALESCE(last_reason, '') = ?) AS taken_back FROM slots WHERE file_id IS NOT NULL GROUP BY item_id, file_id) s ON s.item_id = i.id
 		JOIN files f ON f.id = s.file_id AND f.state = 'present'
 		JOIN versions v ON v.id = f.version_id JOIN library_folders lf ON lf.id = v.library_folder_id
 		WHERE i.kind = 'episode' AND COALESCE(json_extract(i.numbers, '$.season'), 0) > 0
-		GROUP BY i.id ORDER BY i.title_id, i.id`)
+		GROUP BY i.id ORDER BY i.title_id, i.id`, TakenBackWhy)
 	if err != nil {
 		return nil, err
 	}
@@ -151,7 +154,7 @@ func CleanupEpisodes(ctx context.Context, db database.Lister) (map[int64][]Clean
 		var title int64
 		var e CleanupEpisode
 		var files, folders string
-		if err := rows.Scan(&title, &e.ItemID, &e.Season, &e.Episode, &e.Bytes, &e.Protected, &files, &e.Kept, &folders, &e.Shared); err != nil {
+		if err := rows.Scan(&title, &e.ItemID, &e.Season, &e.Episode, &e.Bytes, &e.Protected, &files, &e.Kept, &folders, &e.Shared, &e.TakenBack); err != nil {
 			return nil, err
 		}
 		e.FileIDs, e.Folders = splitIDs(files), splitIDs(folders)
@@ -203,6 +206,36 @@ func SetTitleKeep(ctx context.Context, tx *sql.Tx, id int64, keep bool, by datab
 		return ErrNoTitle
 	}
 	return nil
+}
+
+// TakenBackWhy is the last_reason of a restored episode a clean-up rule had
+// deleted: episode rules leave it alone while its Slot says so.
+const TakenBackWhy = "its file was restored after a clean-up rule deleted it"
+
+// KeepRestoredTx says whether HolyArrs had deleted a file being restored on its
+// own, so clean-up leaves it alone from now on (#3010). A movie or show it
+// deleted gets Keep, and kept is true. episode says a rule deleted only this
+// episode's file: the caller marks its Slots TakenBackWhy, which episode rules
+// read; a rule for whole shows may still pick the show. What a person deleted is
+// left as it was. Call it before the rows say who restored them.
+func KeepRestoredTx(ctx context.Context, tx *sql.Tx, titleID, fileID int64) (kept, episode bool, err error) {
+	var whole, keep, show bool
+	err = tx.QueryRowContext(ctx, `SELECT title_job, keep, kind = 'show' FROM (SELECT t.keep, t.kind,
+			t.state = 'removed' AND json_extract(t.updated_by, '$.kind') = 'job' AS title_job,
+			f.state = 'gone' AND json_extract(f.updated_by, '$.kind') = 'job' AS file_job
+			FROM titles t JOIN files f ON f.id = ? WHERE t.id = ? AND t.kind IN ('movie', 'show'))
+		WHERE title_job OR file_job`, fileID, titleID).Scan(&whole, &keep, &show)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, false, nil
+	}
+	if err != nil {
+		return false, false, err
+	}
+	if whole {
+		_, err = tx.ExecContext(ctx, "UPDATE titles SET keep = 1 WHERE id = ?", titleID)
+		return err == nil, false, err
+	}
+	return keep, show && !keep, nil
 }
 
 // TitleBriefs is the kind, name, year and rating of each title asked for

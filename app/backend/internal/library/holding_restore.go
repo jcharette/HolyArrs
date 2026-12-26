@@ -45,6 +45,9 @@ type RestoreResult struct {
 	// there goes to Recently deleted in its place).
 	Taken   bool `json:"taken,omitempty"`
 	CanSwap bool `json:"can_swap,omitempty"`
+	// Kept: HolyArrs had deleted it on its own; its title has Keep now, so no
+	// clean-up rule picks it again.
+	Kept bool `json:"kept,omitempty"`
 }
 
 // Restore choices when the place is taken.
@@ -58,6 +61,7 @@ type heldRow struct {
 	root, state string
 	lfID        int64 // the Library folder it waits in
 	slots       []int64
+	kept        bool  // HolyArrs deleted it on its own, and its title has Keep
 	newID       int64 // the copy an upgrade put in its place (0: none known)
 }
 
@@ -297,7 +301,7 @@ func (s *Service) restoreOne(ctx context.Context, h *heldRow, how string, by dom
 	if taken != nil {
 		return *taken, err
 	}
-	return RestoreResult{Result: why}, err
+	return RestoreResult{Result: why, Kept: h.kept}, err
 }
 
 // fileAt is the tracked, present File of this title at rel in the Library
@@ -453,6 +457,11 @@ func (s *Service) restoreFile(ctx context.Context, h *heldRow, how string, by do
 	}
 	ts, who := database.FormatTime(s.now()), ActorText(by)
 	err := s.Store.Write(ctx, func(tx *sql.Tx) error {
+		kept, episode, err := mediafiles.KeepRestoredTx(ctx, tx, h.TitleID, h.ID)
+		if err != nil {
+			return err
+		}
+		h.kept = kept
 		if _, err := tx.Exec("UPDATE files SET state = 'present', relative_path = ?, hold_unresolved = 0, updated_at = ?, updated_by = ? WHERE id = ?", h.Path, ts, who, h.ID); err != nil {
 			return err
 		}
@@ -465,9 +474,7 @@ func (s *Service) restoreFile(ctx context.Context, h *heldRow, how string, by do
 			}
 		}
 		if h.TitleDeleted {
-			// Reset created_at so clean-up rules treat the restored title as
-			// freshly added instead of picking it again on the next run (#3010).
-			if _, err := tx.Exec("UPDATE titles SET state = 'active', created_at = ?, updated_at = ?, updated_by = ? WHERE id = ? AND state = 'removed'", ts, ts, who, h.TitleID); err != nil {
+			if _, err := tx.Exec("UPDATE titles SET state = 'active', updated_at = ?, updated_by = ? WHERE id = ? AND state = 'removed'", ts, who, h.TitleID); err != nil {
 				return err
 			}
 			// Its other Slots have no file yet: wanted, as after a part delete.
@@ -487,6 +494,11 @@ func (s *Service) restoreFile(ctx context.Context, h *heldRow, how string, by do
 			if _, err := tx.Exec(`UPDATE slots SET state = 'in_library', file_id = ?, last_reason = 'its file was restored', updated_at = ?, updated_by = ?
 				WHERE id = ? AND (state IN ('wanted', 'removed') OR state = 'needs_a_decision' AND file_id IS NULL)`, h.ID, ts, who, sid); err != nil {
 				return err
+			}
+			if episode {
+				if _, err := tx.Exec("UPDATE slots SET last_reason = ? WHERE id = ? AND file_id = ?", mediafiles.TakenBackWhy, sid, h.ID); err != nil {
+					return err
+				}
 			}
 		}
 		// A found file that fills a Slot now is no leftover any more.
