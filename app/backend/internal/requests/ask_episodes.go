@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
@@ -102,8 +103,10 @@ func widenParts(a *domain.Ask, want []int, wantEps []domain.AskEpisodes) {
 
 // episodesNotKept lists which single episodes a show in the Library does
 // not keep up to date yet (the show, its season and the episode must all
-// be kept). An episode the Library does not know yet is asked for.
-func episodesNotKept(ctx context.Context, db querier, titleID int64, eps []domain.AskEpisodes) ([]domain.AskEpisodes, error) {
+// be kept). One with a file in the ask's copy (versionID; 0 counts no
+// file) is left out too, whatever Keep up to date says. An episode the
+// Library does not know yet is asked for.
+func episodesNotKept(ctx context.Context, db querier, titleID, versionID int64, eps []domain.AskEpisodes, now time.Time) ([]domain.AskEpisodes, error) {
 	var showKeep bool
 	if err := db.QueryRowContext(ctx, episodesNotKeptSQL, titleID).Scan(&showKeep); err != nil {
 		return nil, err
@@ -118,7 +121,14 @@ func episodesNotKept(ctx context.Context, db querier, titleID int64, eps []domai
 			if err != nil && !errors.Is(err, sql.ErrNoRows) {
 				return nil, err
 			}
-			if !keep || !showKeep {
+			if showKeep && keep {
+				continue
+			}
+			owned, err := holdsEpisode(ctx, db, versionID, now, titleID, e.Season, n)
+			if err != nil {
+				return nil, err
+			}
+			if !owned {
 				missing = append(missing, n)
 			}
 		}
@@ -154,4 +164,17 @@ func partsWords(seasons []int, eps []domain.AskEpisodes) string {
 		return parts[0]
 	}
 	return strings.Join(parts[:len(parts)-1], ", ") + " and " + parts[len(parts)-1]
+}
+
+// unionEpisodes is every episode in a or b, season by season.
+func unionEpisodes(a, b []domain.AskEpisodes) []domain.AskEpisodes {
+	out := slices.Clone(a)
+	for _, e := range b {
+		if i := slices.IndexFunc(out, func(o domain.AskEpisodes) bool { return o.Season == e.Season }); i >= 0 {
+			out[i].Episodes = widen(out[i].Episodes, e.Episodes)
+		} else {
+			out = append(out, e)
+		}
+	}
+	return out
 }

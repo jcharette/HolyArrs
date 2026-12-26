@@ -109,3 +109,26 @@ func (s *Service) joinBoth(ctx context.Context, a domain.Ask, p Person) {
 		log.Printf("asks: search for ask %d: %v", a.ID, err)
 	}
 }
+
+// showCopies lists the copies of show tid a request brings: the ask's own
+// (vid), and for someone who gets both copies the other one too (0 while
+// the Library lacks it), unless an anime show gets no 4K copy. What the
+// request leaves out has to be held by all of them.
+func (s *Service) showCopies(ctx context.Context, db querier, p Person, tid, vid int64, q QualityLine, a domain.Ask) ([]int64, error) {
+	if !s.getsBoth(ctx, p.UserID, "show") {
+		return []int64{vid}, nil
+	}
+	other := QualityStandard
+	if q.ID != QualityFourK {
+		l, err := builtInLine(ctx, db, "show", true)
+		if err == nil {
+			l, err = s.animeLine(ctx, a, l)
+		}
+		if err != nil || l.ID != QualityFourK {
+			return []int64{vid}, err
+		}
+		other = QualityFourK
+	}
+	ov, err := askCopy(ctx, db, tid, "show", other, false)
+	return []int64{vid, ov}, err
+}
