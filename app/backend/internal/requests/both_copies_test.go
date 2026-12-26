@@ -2,10 +2,14 @@ package requests
 
 import (
 	"context"
+	"errors"
 	"testing"
+	"time"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/shows"
 )
 
 func giveBoth(t *testing.T, r *rig, userID int64) {
@@ -163,4 +167,110 @@ func TestBothCopiesOffKeepsOneCopy(t *testing.T) {
 	if all, fourK := versionCounts(t, r, *a.TitleID); all != 1 || fourK != 0 {
 		t.Fatalf("versions %d, 4K %d", all, fourK)
 	}
+}
+
+// Anime gets no 4K copy when the anime 4K rule is Never, so someone who gets
+// both copies is told the title is there instead of being switched to a 4K
+// request that turns back into a plain one: a movie in the Library or on a
+// server, asked for plain or 4K, and a show kept in full, asked for future
+// seasons only, or on a server. A title that is not anime still gets its 4K
+// request.
+func TestBothCopiesAnimeWithNoFourK(t *testing.T) {
+	ctx := context.Background()
+	never := func(t *testing.T, r *rig) {
+		t.Helper()
+		set, err := ReadSettings(ctx, r.st.Read())
+		if err != nil {
+			t.Fatal(err)
+		}
+		set.AnimeFourK, set.ShowAnimeFourK = FourKOff, FourKOff
+		if err := SaveSettings(ctx, r.st, set, domain.System); err != nil {
+			t.Fatal(err)
+		}
+		giveBoth(t, r, r.ana.UserID)
+	}
+	// told asks with a deadline, so asking that never ends fails.
+	told := func(t *testing.T, ask func(context.Context) (Result, error)) {
+		t.Helper()
+		soon, cancel := context.WithTimeout(ctx, 10*time.Second)
+		defer cancel()
+		var in *InLibraryError
+		res, err := ask(soon)
+		if soon.Err() != nil {
+			t.Fatalf("still asking after 10 s: %v", err)
+		}
+		if !errors.As(err, &in) {
+			t.Fatalf("want in the Library, got %+v %v", res.Ask, err)
+		}
+	}
+	animeMovie := func(t *testing.T) (*rig, metadata.Movie) {
+		t.Helper()
+		r := newRig(t)
+		m := movie("Paper Garden", 2024, "900011")
+		m.Genres, m.OriginalLanguage = []string{"Animation"}, "ja"
+		md := r.svc.Metadata.(*metadata.Static)
+		md.Movies = append(md.Movies, m)
+		never(t, r)
+		return r, m
+	}
+	askMovie := func(r *rig) func(context.Context) (Result, error) {
+		return func(c context.Context) (Result, error) { return r.svc.Ask(c, r.ana, "900011") }
+	}
+	animeShow := func(t *testing.T) *rig {
+		t.Helper()
+		r := showRig(t)
+		r.svc.AnimeMap = (&mapCounter{known: map[string]bool{"tmdb_tv:100": true}}).read
+		never(t, r)
+		return r
+	}
+	keptShow := func(t *testing.T) *rig {
+		t.Helper()
+		r := animeShow(t)
+		if _, _, err := shows.New(r.svc.Library).AddShow(ctx, "tmdb:100", shows.ShowAddOptions{Seasons: library.SeasonsAll}, domain.System); err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	t.Run("a movie in the Library", func(t *testing.T) {
+		r, m := animeMovie(t)
+		if _, err := library.AddMovie(ctx, r.st, m, library.AddOptions{}, nil, r.clock, domain.System); err != nil {
+			t.Fatal(err)
+		}
+		told(t, askMovie(r))
+	})
+	t.Run("a 4K request for a movie in the Library", func(t *testing.T) {
+		r, m := animeMovie(t)
+		if _, err := library.AddMovie(ctx, r.st, m, library.AddOptions{}, nil, r.clock, domain.System); err != nil {
+			t.Fatal(err)
+		}
+		told(t, func(c context.Context) (Result, error) { return r.svc.Ask4K(c, r.ana, "900011") })
+	})
+	t.Run("a movie on a server", func(t *testing.T) {
+		r, _ := animeMovie(t)
+		ownOn(t, r, "Plex", [2]string{"movie", "tmdb:900011"})
+		told(t, askMovie(r))
+	})
+	t.Run("a show kept in full", func(t *testing.T) {
+		r := keptShow(t)
+		told(t, func(c context.Context) (Result, error) { return r.svc.AskShow(c, r.ana, "tmdb:100", nil) })
+	})
+	t.Run("future seasons only", func(t *testing.T) {
+		r := keptShow(t)
+		told(t, func(c context.Context) (Result, error) { return r.svc.AskShowFutureOnly(c, r.ana, "tmdb:100") })
+	})
+	t.Run("a show on a server", func(t *testing.T) {
+		r := animeShow(t)
+		ownOn(t, r, "Jelly", [2]string{"show", "tvdb:200"})
+		told(t, func(c context.Context) (Result, error) { return r.svc.AskShow(c, r.ana, "tmdb:100", nil) })
+	})
+	t.Run("a title that is not anime", func(t *testing.T) {
+		r := newRig(t)
+		if _, err := library.AddMovie(ctx, r.st, movie("Dune: Part Two", 2024, "693134"), library.AddOptions{}, nil, r.clock, domain.System); err != nil {
+			t.Fatal(err)
+		}
+		never(t, r)
+		if res, err := r.svc.Ask(ctx, r.ana, "693134"); err != nil || !res.Ask.FourK {
+			t.Fatalf("want a 4K request, got %+v %v", res.Ask, err)
+		}
+	})
 }
