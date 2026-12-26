@@ -385,3 +385,118 @@ test('Requests from Seerr and Overseerr: switch on, make a key shown once, remov
 	await card.getByTestId('seerr-on').uncheck();
 	await expect(card.getByTestId('seerr-side-sonarr')).toHaveCount(0);
 });
+
+test('Proxy: another host needs its password again, and an old sign-in asks for yours without losing the edits', async () => {
+	await page.goto('/settings/this-app');
+	await page.getByTestId('more-options').getByText('More options').click();
+	const card = page.getByTestId('proxy-form');
+	const [host, user, pass, skip] = ['#proxy-host', '#proxy-user', '#proxy-pass', '#proxy-bypass'].map((id) => card.locator(id));
+	const hint = card.locator('#proxy-pass-hint');
+	const problem = card.locator('.form-error');
+	const button = card.getByRole('button', { name: 'Save' });
+	// The answer refills the form, so wait for it before the next edit.
+	const save = async () => {
+		await button.click();
+		await expect(button).not.toHaveAttribute('aria-busy', 'true');
+	};
+	await expect(card.locator('#proxy-type')).toBeEnabled();
+	await card.locator('#proxy-type').selectOption('http');
+	await host.fill('127.0.0.1');
+	await card.locator('#proxy-port').fill('1');
+	await user.fill('river');
+	await expect(hint).toHaveCount(0);
+	await pass.fill('proxy-word-one');
+	await save();
+	await expect(pass).toHaveValue('');
+	await expect(hint).toHaveText('Leave empty to keep the saved password');
+
+	await host.fill('127.0.0.2');
+	await expect(hint).toHaveText('Enter the password again, because the type, host or port changed');
+	await save();
+	await expect(problem).toHaveText("The proxy's type, host or port changed, so enter its password again.");
+	await expect(host).toHaveValue('127.0.0.2');
+	await user.fill('');
+	await expect(hint).toHaveCount(0);
+	await user.fill('river');
+	await pass.fill('proxy-word-two');
+	await save();
+	await expect(problem).toHaveCount(0);
+	await expect(pass).toHaveValue('');
+	await expect(hint).toHaveText('Leave empty to keep the saved password');
+
+	// The page thinks the password was just typed; the server says it is too long ago.
+	let fresh = false;
+	const proxyRoute = '**/api/v1/settings/proxy';
+	const reauthRoute = '**/api/v1/auth/reauth';
+	await page.route(proxyRoute, (route) =>
+		route.request().method() === 'PUT' && !fresh
+			? route.fulfill({ status: 403, json: { error: 'confirm your local password again before using this route', code: 'reauth' } })
+			: route.continue());
+	await page.route(reauthRoute, async (route) => {
+		const response = await route.fetch();
+		fresh = response.ok();
+		await route.fulfill({ response });
+	});
+	await host.fill('127.0.0.3');
+	await pass.fill('proxy-word-three');
+	await skip.fill('*.example.com');
+	await save();
+	const prompt = page.getByTestId('confirm-sign-in');
+	await expect(prompt).toBeVisible();
+	await expect(problem).toHaveCount(0);
+	await prompt.locator('input[type=password]').fill(owner().password);
+	await prompt.getByRole('button', { name: 'Confirm', exact: true }).click();
+	await expect(prompt).toHaveCount(0);
+	await expect(host).toHaveValue('127.0.0.3');
+	await expect(pass).toHaveValue('proxy-word-three');
+	await expect(skip).toHaveValue('*.example.com');
+	await save();
+	await expect(problem).toHaveCount(0);
+	await expect(pass).toHaveValue('');
+	await expect(host).toHaveValue('127.0.0.3');
+	await page.unroute(proxyRoute);
+	await page.unroute(reauthRoute);
+
+	// Off again, so the tests after this one start the same way.
+	await card.locator('#proxy-type').selectOption('');
+	await save();
+	await expect(button).toBeDisabled();
+	await expect(problem).toHaveCount(0);
+	await page.reload();
+	await expect(card.locator('#proxy-type')).toBeEnabled();
+	await expect(card.locator('#proxy-type')).toHaveValue('');
+});
+
+test('Import in the first-run steps: a saved sign-in after a while asks for the password', async () => {
+	// The page thinks the password was just typed; the server says it is too long ago.
+	let fresh = false;
+	const lookupRoute = '**/api/v1/migrate/key-lookup';
+	const reauthRoute = '**/api/v1/auth/reauth';
+	await page.route(lookupRoute, (route) => {
+		const { use_plex } = route.request().postDataJSON() as { use_plex?: boolean };
+		if (!use_plex) return route.fulfill({ json: { key: '', need_login: true, plex_available: true } });
+		return fresh
+			? route.fulfill({ json: { key: '', problem: 'not_admin' } })
+			: route.fulfill({ status: 403, json: { error: 'confirm your local password again', code: 'reauth' } });
+	});
+	await page.route(reauthRoute, async (route) => {
+		const response = await route.fetch();
+		fresh = response.ok();
+		await route.fulfill({ response });
+	});
+	await page.goto('/welcome?first=1&step=parts&sub=apps-a');
+	await page.getByTestId('welcome-import-seerr').click();
+	await page.locator('#rs-host').fill('seerr.invalid');
+	await page.locator('.key-fetch').click();
+	await page.getByTestId('read-key-plex').click();
+	const prompt = page.getByTestId('confirm-sign-in');
+	await expect(prompt).toBeVisible();
+	await expect(page.getByTestId('read-key-problem')).toHaveCount(0);
+	await prompt.locator('input[type=password]').fill(owner().password);
+	await prompt.getByRole('button', { name: 'Confirm', exact: true }).click();
+	await expect(prompt).toHaveCount(0);
+	await page.getByTestId('read-key-plex').click();
+	await expect(page.getByTestId('read-key-problem')).toBeVisible();
+	await page.unroute(lookupRoute);
+	await page.unroute(reauthRoute);
+});

@@ -4,9 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -23,6 +25,10 @@ const (
 	proxySettingKey  = "proxy"
 	proxyPasswordKey = "proxy_password"
 )
+
+// proxySave lets one save finish before the next one reads what is stored, so
+// the address, its password and the proxy in use always belong together.
+var proxySave sync.Mutex
 
 // ProxyHandlers serve GET and PUT /settings/proxy.
 type ProxyHandlers struct {
@@ -101,15 +107,21 @@ func (h *ProxyHandlers) put(w http.ResponseWriter, r *http.Request) {
 	if in.BypassLocal != nil {
 		local = *in.BypassLocal
 	}
-	sp := storedProxy{Type: in.Type, Host: in.Host, Port: in.Port, Username: strings.TrimSpace(in.Username), Bypass: in.Bypass, BypassLocal: &local}
+	sp := storedProxy{Type: strings.TrimSpace(in.Type), Host: in.Host, Port: in.Port, Username: strings.TrimSpace(in.Username), Bypass: in.Bypass, BypassLocal: &local}
+	proxySave.Lock()
+	defer proxySave.Unlock()
 	pass, keep := "", in.Password == nil || *in.Password == secrets.Masked
-	if keep {
-		pass, _ = h.Secrets.Setting(ctx, proxyGroup, proxyPasswordKey)
-	} else {
+	switch {
+	case sp.Type == "":
+		keep = false // off clears the password, even one that can't be read
+	case keep:
+		var err error
+		if pass, err = h.Secrets.Setting(ctx, proxyGroup, proxyPasswordKey); err != nil {
+			webserver.Internal(w, "api", fmt.Errorf("reading the saved proxy password: %w", err))
+			return
+		}
+	default:
 		pass = *in.Password
-	}
-	if sp.Type == "" {
-		pass, keep = "", false
 	}
 	p, err := outbound.ParseProxy(sp.settings(pass))
 	if err != nil {
@@ -119,15 +131,19 @@ func (h *ProxyHandlers) put(w http.ResponseWriter, r *http.Request) {
 	if p != nil {
 		sp.Type, sp.Host = p.Type, p.Host
 	}
-	by := webserver.Actor(ctx)
-	if !keep {
-		if err := h.Secrets.SetSetting(ctx, proxyGroup, proxyPasswordKey, pass, by); err != nil {
-			webserver.Internal(w, "api", err)
-			return
-		}
+	// A saved password stays with the proxy it was typed for.
+	if keep && pass != "" && !sp.sameAddress(readProxy(ctx, h.Store)) {
+		webserver.Fail(w, http.StatusBadRequest, "the proxy's type, host or port changed, so enter its password again")
+		return
 	}
+	by := webserver.Actor(ctx)
 	raw, _ := json.Marshal(sp)
 	err = h.Store.Write(ctx, func(tx *sql.Tx) error {
+		if !keep {
+			if err := h.Secrets.SetSettingTx(ctx, tx, proxyGroup, proxyPasswordKey, pass, by); err != nil {
+				return err
+			}
+		}
 		return database.PutSetting(tx, proxyGroup, proxySettingKey, string(raw), by, time.Now())
 	})
 	if err != nil {
@@ -154,6 +170,12 @@ func readProxy(ctx context.Context, st *database.Store) storedProxy {
 		_ = json.Unmarshal([]byte(raw), &sp)
 	}
 	return sp
+}
+
+// sameAddress says whether both are the same proxy. ParseProxy has already
+// taken spaces and IPv6 brackets off a saved host and one about to be saved.
+func (sp storedProxy) sameAddress(o storedProxy) bool {
+	return sp.Type == o.Type && sp.Port == o.Port && outbound.LowerASCII(sp.Host) == outbound.LowerASCII(o.Host)
 }
 
 func (sp storedProxy) settings(pass string) outbound.ProxySettings {

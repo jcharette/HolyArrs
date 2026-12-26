@@ -29,7 +29,7 @@ You should get JSON back. Errors are `{"error": "plain words"}` with an HTTP sta
 | `health_read` | Only the health feed, for monitoring tools. |
 | `read` | The read routes, health feed included. |
 | `write` | Changes, except admin routes and controls. |
-| `admin` | People, invites, ask limits, API keys, passwords and two-factor, sign-in settings, restore. |
+| `admin` | People, invites, ask limits, API keys, passwords and two-factor, sign-in settings, the outgoing proxy, restore. |
 | `control` | Part switches, stages, linked apps, restart and shut down. |
 | `all` | `read`, `write` and `admin`. Not `control`. |
 

@@ -82,6 +82,9 @@ func (h *Handlers) linkedKey(w http.ResponseWriter, r *http.Request, in *Migrate
 		return false
 	}
 	from := in.LinkedFrom
+	if InstanceAddress(in.URL) != InstanceAddress(from.Address) && !recentSignIn(w, r) {
+		return false
+	}
 	none := func() bool {
 		webserver.Fail(w, http.StatusBadRequest, "there is no saved key for this app at this address; type its key")
 		return false

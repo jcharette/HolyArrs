@@ -46,6 +46,7 @@
 	"settings.thisApp.proxyUser": "Username",
 	"settings.thisApp.proxyPasswordLabel": "Password",
 	"settings.thisApp.proxyPasswordKept": "Leave empty to keep the saved password",
+	"settings.thisApp.proxyPasswordAgain": "Enter the password again, because the type, host or port changed",
 	"settings.thisApp.proxyBypass": "Skip the proxy for",
 	"settings.thisApp.proxyBypassHint": "Names, addresses or ranges, split by commas. *.example.com covers every name under it.",
 	"settings.thisApp.proxyBypassLocal": "Skip the proxy for local addresses",

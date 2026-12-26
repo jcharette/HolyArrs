@@ -43,8 +43,8 @@ const (
 // riskyRoutes are the routes a browser session may use only with a local
 // password proof from the last localRecentFor. Opening pages and ordinary
 // settings never ask: passwords and two-factor, API and
-// AI keys, accounts and roles, backups, single sign-on and Plex links, the
-// trusted-network sign-in skip, and answers that carry a secret (the
+// AI keys, accounts and roles, backups, the app proxy, single sign-on and Plex
+// links, the trusted-network sign-in skip, and answers that carry a secret (the
 // backup file, a new key, invite link or backup codes) do.
 // Single sign-on and Plex link handlers also check on their own.
 var riskyRoutes = map[string]bool{
@@ -81,6 +81,8 @@ var riskyRoutes = map[string]bool{
 	"POST /api/v1/system/key-kit":   true, // the master key itself
 	// Putting the AI connection on the internet (Tailscale Funnel, #1604).
 	"POST /api/v1/plugins/{id}/remote/funnel": true,
+	// The app proxy: every outside call goes through it.
+	"PUT /api/v1/settings/proxy": true,
 	// Single sign-on, trusted proxy and Plex links.
 	"GET /api/v1/auth/sso":                  true,
 	"PUT /api/v1/auth/sso":                  true,

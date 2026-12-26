@@ -51,7 +51,7 @@
 		{/if}
 		{#if (kind === 'seerr' || kind === 'overseerr') && plexAvailable}<Button variant="secondary" onclick={() => signIn(true)} disabled={busy || fetching} data-testid="read-key-plex">{t('migrate.keyLogin.usePlex')}</Button>{/if}
 	</div>
-	{#if problem}<span class="form-error" role="alert" data-testid="read-key-problem">{t(problem === 'not_admin' ? 'migrate.keyLogin.notAdmin' : problem === 'unreachable' ? 'migrate.keyLogin.unreachable' : 'migrate.keyLogin.wrong', { name: appName(kind) })}</span>
+	{#if problem && problem !== 'confirm'}<span class="form-error" role="alert" data-testid="read-key-problem">{t(problem === 'not_admin' ? 'migrate.keyLogin.notAdmin' : problem === 'unreachable' ? 'migrate.keyLogin.unreachable' : 'migrate.keyLogin.wrong', { name: appName(kind) })}</span>
 	{:else}<span class="hint">{t('migrate.keyLogin.ask', { name: appName(kind) })}</span>{/if}
 </div>
 

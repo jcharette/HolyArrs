@@ -161,7 +161,7 @@ func TestGateAsksStaleBrowserSessionOnlyOnRiskyRoutes(t *testing.T) {
 		"POST /api/v1/backups/restore", "POST /api/v1/migrate/moves", "POST /api/v1/plugins/{id}/remote/funnel", "POST /api/v1/settings/old-app-api/keys/{side}", "POST /api/v1/system/key-kit", "POST /api/v1/users/invites",
 		"POST /api/v1/users/new-people/apply",
 		"POST /api/v1/users/{id}/password", "POST /api/v1/users/{id}/sso/unlink", "POST /api/v1/users/{id}/two-factor/reset",
-		"PUT /api/v1/auth/keys/{id}", "PUT /api/v1/auth/settings", "PUT /api/v1/auth/sso", "PUT /api/v1/users/new-people", "PUT /api/v1/users/{id}", "PUT /api/v1/users/{id}/media-link",
+		"PUT /api/v1/auth/keys/{id}", "PUT /api/v1/auth/settings", "PUT /api/v1/auth/sso", "PUT /api/v1/settings/proxy", "PUT /api/v1/users/new-people", "PUT /api/v1/users/{id}", "PUT /api/v1/users/{id}/media-link",
 	}; !slices.Equal(all, want) {
 		t.Errorf("risky routes = %q", all)
 	}
@@ -205,6 +205,40 @@ func TestGateAsksStaleBrowserSessionOnlyOnRiskyRoutes(t *testing.T) {
 	} {
 		if code, _ := gateCode(p, stale); code != http.StatusForbidden {
 			t.Errorf("risky %s went through: %d", p, code)
+		}
+	}
+}
+
+// Saving the app proxy asks an old session for the password and an API key for
+// the admin scope; looking at it stays open to both.
+func TestGateProxySetting(t *testing.T) {
+	const get, put = "GET /api/v1/settings/proxy", "PUT /api/v1/settings/proxy"
+	owner := webserver.Caller{UserID: 1, Via: "session", Role: webserver.RoleOwner, Perms: webserver.DefaultPerms(webserver.RoleOwner)}
+	as := func(change func(*webserver.Caller)) webserver.Caller {
+		who := owner
+		change(&who)
+		return who
+	}
+	key := func(scope string) webserver.Caller {
+		return as(func(c *webserver.Caller) { c.Via, c.Scopes = "api_key", []string{scope} })
+	}
+	for _, c := range []struct {
+		name, route string
+		who         webserver.Caller
+		want        int
+		says        string
+	}{
+		{"old session", put, owner, http.StatusForbidden, `"reauth"`},
+		{"fresh session", put, as(func(c *webserver.Caller) { c.LocalRecent = true }), http.StatusTeapot, ""},
+		{"first-run setup", put, as(func(c *webserver.Caller) { c.SetupRecent = true }), http.StatusTeapot, ""},
+		{"local-network visit", put, as(func(c *webserver.Caller) { c.Via = "local_network" }), http.StatusForbidden, `"reauth"`},
+		{"write key", put, key(webserver.ScopeWrite), http.StatusForbidden, "admin scope"},
+		{"admin key", put, key(webserver.ScopeAdmin), http.StatusTeapot, ""},
+		{"old session looks", get, owner, http.StatusTeapot, ""},
+		{"read key looks", get, key(webserver.ScopeRead), http.StatusTeapot, ""},
+	} {
+		if code, body := gateCode(c.route, c.who); code != c.want || !strings.Contains(body, c.says) {
+			t.Errorf("%s: %d %s, want %d %s", c.name, code, body, c.want, c.says)
 		}
 	}
 }

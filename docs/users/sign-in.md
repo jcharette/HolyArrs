@@ -28,7 +28,7 @@ Devices on your home network open HolyArrs as the person you pick, with no passw
 3. List your **Home networks**, one per line, up to 32. Use a range (`192.168.1.0/24`, `fd00::/8`) or one address (`192.168.1.20`). Each line is checked as you type, with a fix for each typo. **Add usual home ranges** adds `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` and `fc00::/7`. Tick **Add my Tailscale range** to add `100.64.0.0/10`; only do this if the tailnet is yours alone, since a shared tailnet lets other people in too.
 4. Turn the switch on and save. The card shows your own address and whether it is covered.
 
-The visitor gets the picked person's role and limits. If that person is removed or turned off, everyone signs in again until you pick someone else. While any [Kid account](kids.md) or open age-limited invite exists, only a Kid can be picked. Making API keys, changing sign-in settings, reading or replacing secrets and restoring backups still ask for a password. Scripts that change things need an API key; a local visit alone is refused.
+The visitor gets the picked person's role and limits. If that person is removed or turned off, everyone signs in again until you pick someone else. While any [Kid account](kids.md) or open age-limited invite exists, only a Kid can be picked. Making API keys, changing sign-in settings or the outgoing proxy, reading or replacing secrets and restoring backups still ask for a password. Scripts that change things need an API key; a local visit alone is refused.
 
 The card hides while people sign in with Plex, Jellyfin, Emby or Silo, since they have their own accounts. If the skip was already on, the card stays so you can turn it off.
 

@@ -201,7 +201,7 @@ func TestKeyLookupSeerr(t *testing.T) {
 	h := &Handlers{Store: st, Mover: func() *Mover { return nil }, SafeMode: func() bool { return false },
 		PlexToken: func(context.Context) string { return plex }}
 	h.Routes(r)
-	owner := webserver.ContextWith(httptest.NewRequest("GET", "/", nil).Context(), webserver.Caller{UserID: 1, Name: "owner", Role: webserver.RoleOwner, Via: "session"})
+	owner := webserver.ContextWith(httptest.NewRequest("GET", "/", nil).Context(), webserver.Caller{UserID: 1, Name: "owner", Role: webserver.RoleOwner, Via: "session", LocalRecent: true})
 	type answer struct {
 		Key           string `json:"key"`
 		NeedLogin     bool   `json:"need_login"`

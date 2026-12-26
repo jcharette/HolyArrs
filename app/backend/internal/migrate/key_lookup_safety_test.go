@@ -33,7 +33,11 @@ func keyLookupRouter(t *testing.T, plex string) *webserver.Router {
 }
 
 func postKeyLookup(r http.Handler, via string, body map[string]any) *httptest.ResponseRecorder {
-	ctx := webserver.ContextWith(context.Background(), webserver.Caller{UserID: 1, Name: "owner", Role: webserver.RoleOwner, Via: via})
+	ctx := webserver.ContextWith(context.Background(), webserver.Caller{UserID: 1, Name: "owner", Role: webserver.RoleOwner, Via: via, LocalRecent: via == "session"})
+	return postKeyLookupAs(r, ctx, body)
+}
+
+func postKeyLookupAs(r http.Handler, ctx context.Context, body map[string]any) *httptest.ResponseRecorder {
 	b, _ := json.Marshal(body)
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequest("POST", "/api/v1/migrate/key-lookup", bytes.NewReader(b)).WithContext(ctx))
@@ -84,6 +88,36 @@ func TestKeyLookupPlexNeedsSession(t *testing.T) {
 	// Without use_plex an API key still looks a key up.
 	if rec := postKeyLookup(r, "api_key", map[string]any{"kind": "seerr", "url": app.URL, "allow_local_network": true}); rec.Code != http.StatusOK {
 		t.Fatalf("api key without plex: %d", rec.Code)
+	}
+}
+
+// The Plex sign-in asks for a password confirmed lately; the first-run setup
+// sign-in counts, and a lookup without it never asks.
+func TestKeyLookupPlexAsksForThePassword(t *testing.T) {
+	var hits atomic.Int32
+	app := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { hits.Add(1) }))
+	t.Cleanup(app.Close)
+	r := keyLookupRouter(t, testPlex)
+	owner := webserver.Caller{UserID: 1, Name: "owner", Role: webserver.RoleOwner, Via: "session"}
+	setup, plexOnly := owner, owner
+	setup.SetupRecent = true
+	plexOnly.NoPassword, plexOnly.OutsideRecent = true, true
+	for _, c := range []struct {
+		name string
+		who  webserver.Caller
+		plex bool
+		want int
+	}{
+		{"old sign-in", owner, true, http.StatusForbidden},
+		{"old sign-in, no Plex", owner, false, http.StatusOK},
+		{"first-run setup", setup, true, http.StatusOK},
+		{"fresh Plex sign-in, no password", plexOnly, true, http.StatusOK},
+	} {
+		hits.Store(0)
+		rec := postKeyLookupAs(r, webserver.ContextWith(context.Background(), c.who), map[string]any{"kind": "seerr", "url": app.URL, "allow_local_network": true, "use_plex": c.plex})
+		if rec.Code != c.want || strings.Contains(rec.Body.String(), `"reauth"`) != (c.want == http.StatusForbidden) || (hits.Load() == 0) != (c.want == http.StatusForbidden) {
+			t.Errorf("%s: %d, %d calls to the app, %s", c.name, rec.Code, hits.Load(), rec.Body)
+		}
 	}
 }
 

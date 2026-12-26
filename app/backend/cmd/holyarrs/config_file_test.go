@@ -18,6 +18,7 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	setupmod "github.com/HolyArrs/holyarrs/app/backend/internal/setup"
 )
 
@@ -350,6 +351,47 @@ settings:
 		}
 		if !strings.Contains(got, " 0 failed") {
 			t.Errorf("%s start had failures", n)
+		}
+	}
+}
+
+// A file that names another proxy without its password is refused, and the app
+// starts with the proxy it had.
+func TestConfigFileProxyKeepsItsPassword(t *testing.T) {
+	clearEnvSetupVars(t)
+	k := envSetupKey()
+	t.Setenv("TEST_API_KEY", k)
+	t.Setenv(accounts.EnvOwnerName, "river")
+	t.Setenv(accounts.EnvOwnerPassword, envSetupFile(t, "a long enough phrase\n"))
+	t.Setenv(accounts.EnvAPIKey, envSetupFile(t, k+"\n"))
+	const password = "proxy-pass-3f8d"
+	t.Setenv("TEST_PROXY_PASSWORD", password)
+	t.Cleanup(func() { outbound.SetProxy(nil) })
+	dir := t.TempDir()
+	const typed = "    password: {from_env: TEST_PROXY_PASSWORD}\n"
+	block := func(host string) string {
+		return "    type: http\n    host: " + host + "\n    port: 1\n    username: river\n"
+	}
+	for _, c := range []struct{ name, proxy, log, inUse, answer string }{
+		{"first", block("127.0.0.1") + typed, "settings.proxy saved", "http://127.0.0.1:1", `"host":"127.0.0.1"`},
+		{"another host, no password", block("127.0.0.2"), "settings.proxy: refused (400): the proxy's type, host or port changed", "http://127.0.0.1:1", `"host":"127.0.0.1"`},
+		{"another host with it", block("127.0.0.2") + typed, "settings.proxy saved", "http://127.0.0.2:1", `"host":"127.0.0.2"`},
+		{"off", "    type: \"\"\n", "settings.proxy saved", "off", `"password":""`},
+	} {
+		t.Setenv(setupmod.EnvConfigFile, envSetupFile(t, "version: 1\nsettings:\n  proxy:\n"+c.proxy))
+		got := startWithConfig(t, dir, func(get func(string) string) {
+			if answer := get("/api/v1/settings/proxy"); !strings.Contains(answer, c.answer) {
+				t.Errorf("%s: want %s in %s", c.name, c.answer, answer)
+			}
+			if p := outbound.CurrentProxy().String(); p != c.inUse {
+				t.Errorf("%s: in use %s, want %s", c.name, p, c.inUse)
+			}
+		})
+		if !strings.Contains(got, "config file: "+c.log) {
+			t.Errorf("%s: want %q in the log: %s", c.name, c.log, got)
+		}
+		if strings.Contains(got, password) {
+			t.Errorf("%s: the log holds the password", c.name)
 		}
 	}
 }

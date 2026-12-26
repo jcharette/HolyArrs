@@ -852,7 +852,7 @@ PUT /api/v1/settings/naming auth=settings scope=write assurance=false part=media
 PUT /api/v1/settings/old-app-api auth=settings scope=write assurance=false part=core
 PUT /api/v1/settings/plex-artwork auth=owner scope=admin assurance=false part=media
 PUT /api/v1/settings/plex-labels auth=owner scope=admin assurance=false part=media
-PUT /api/v1/settings/proxy auth=settings scope=write assurance=false part=core
+PUT /api/v1/settings/proxy auth=settings scope=admin assurance=true part=core
 PUT /api/v1/settings/release-gate auth=settings scope=write assurance=false part=movies
 PUT /api/v1/settings/search auth=settings scope=write assurance=false part=media
 PUT /api/v1/settings/shows auth=settings scope=write assurance=false part=shows

@@ -343,8 +343,8 @@ import ReadWay from './ReadWay.svelte';
 				await tick();
 			}
 			return r;
-		} catch {
-			return { problem: 'unreachable' };
+		} catch (err) {
+			return { problem: quiet(err) ? 'confirm' : 'unreachable' };
 		}
 	}
 	const brings = $derived(BRINGS[kind] ?? []);
