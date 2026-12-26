@@ -51,16 +51,32 @@ func FindFolder(root, want string, f FolderFacts, taken func(string) bool) strin
 // checking many titles lists each folder once; folds, when given, keeps
 // what FoldsCase said per folder.
 func findFolder(root, want string, f FolderFacts, taken func(string) bool, readDir func(string) ([]os.DirEntry, error), folds map[string]bool) string {
+	return listFolders(root, want, readDir, folds).Find(f, taken)
+}
+
+// FolderList is what is on disk where a title's folder would go, read once
+// so Find can pick from it without touching the disk again.
+type FolderList struct {
+	parent, base string
+	fold         bool
+	names        []string
+}
+
+// ListFolders reads the folders beside want for a later Find. A large
+// Library folder can take a minute to list on a busy disk, so an add calls
+// this before it takes the database writer, never while holding it.
+func ListFolders(root, want string) FolderList {
+	return listFolders(root, want, os.ReadDir, nil)
+}
+
+func listFolders(root, want string, readDir func(string) ([]os.DirEntry, error), folds map[string]bool) FolderList {
 	parent, base := path.Split(want)
 	parent = existingParent(root, parent)
-	under := taken
-	if parent != "" && taken != nil {
-		under = func(d string) bool { return taken(parent + d) }
-	}
+	l := FolderList{parent: parent, base: base}
 	dir := filepath.Join(root, filepath.FromSlash(parent))
 	ents, err := readDir(dir)
 	if err != nil {
-		return parent + base
+		return l
 	}
 	fold, ok := folds[dir]
 	if !ok {
@@ -69,19 +85,27 @@ func findFolder(root, want string, f FolderFacts, taken func(string) bool, readD
 			folds[dir] = fold
 		}
 	}
-	var dirs []string
+	l.fold = fold
 	for _, e := range ents {
-		if !e.IsDir() {
-			continue
-		}
-		if sameFolderName(e.Name(), base, fold) {
-			return parent + base
-		}
-		if under == nil || !under(e.Name()) {
-			dirs = append(dirs, e.Name())
+		if e.IsDir() {
+			l.names = append(l.names, e.Name())
 		}
 	}
-	return parent + pickFolder(dirs, base, f)
+	return l
+}
+
+// Find picks the title's folder from the list, by the rules of FindFolder.
+func (l FolderList) Find(f FolderFacts, taken func(string) bool) string {
+	var dirs []string
+	for _, n := range l.names {
+		if sameFolderName(n, l.base, l.fold) {
+			return l.parent + l.base
+		}
+		if taken == nil || !taken(l.parent+n) {
+			dirs = append(dirs, n)
+		}
+	}
+	return l.parent + pickFolder(dirs, l.base, f)
 }
 
 // existingParent returns parent ("M/" or "") with each folder replaced by

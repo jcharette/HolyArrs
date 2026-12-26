@@ -214,6 +214,9 @@ func RemovedTitleByID(ctx context.Context, db database.Querier, kind, idKind, id
 	return true, nil
 }
 
+// listForAdd is ListFolders, replaced in tests.
+var listForAdd = ListFolders
+
 // AddMovie adds a looked-up movie as a Title with its single Item, a main
 // Version and one Slot. The Slot starts not_out_yet or wanted, from the
 // Release gate and the movie's dates. It is refused when the movie is
@@ -329,6 +332,12 @@ func AddMovie(ctx context.Context, s *database.Store, m metadata.Movie, opt AddO
 	defer unlock()
 	var titleID int64
 	fold := FoldsCase(lf.Path)
+	// Listing the Library folder can be slow, so it is done before taking
+	// the writer; which folders are taken is still checked inside the write.
+	var onDisk FolderList
+	if opt.Adopt == nil && !lf.Flat {
+		onDisk = listForAdd(lf.Path, mediafiles.MovieFolder(ns, mediafiles.NameFacts{Title: m.Name, Year: max(m.Year, 0), TMDB: tmdbID, IMDB: m.IDs["imdb"], Genre: firstGenre(m.Genres)}))
+	}
 	err = s.Write(ctx, func(tx *sql.Tx) error {
 		if opt.Adopt != nil && opt.Adopt.SharedFolder {
 			owners, err := mediafiles.AdoptedFileOwners(ctx, tx, lf.ID, fold, opt.Adopt.File)
@@ -396,16 +405,12 @@ func AddMovie(ctx context.Context, s *database.Store, m metadata.Movie, opt AddO
 		if t.Year != nil {
 			year = *t.Year
 		}
-		folderName := mediafiles.MovieFolder(ns, mediafiles.NameFacts{Title: t.Name, Year: year, TMDB: t.SourceIDs["tmdb"], IMDB: t.SourceIDs["imdb"], Genre: firstGenre(t.Genres)})
+		folderName := "" // a flat Library folder: the movie is a file directly in it
 		if opt.Adopt != nil {
 			folderName = opt.Adopt.FolderName
-		} else if lf.Flat {
-			// A flat Library folder: the movie is a file directly in it.
-			folderName = ""
-		} else {
+		} else if !lf.Flat {
 			// Reuse a folder already there under a slightly different name
 			// (case, accents, dots), like shows do, so no second folder is made.
-			fold := FoldsCase(lf.Path)
 			taken := map[string]bool{}
 			if rows, err := tx.QueryContext(ctx, "SELECT folder_name FROM versions WHERE library_folder_id = ?", lf.ID); err == nil {
 				for rows.Next() {
@@ -416,7 +421,7 @@ func AddMovie(ctx context.Context, s *database.Store, m metadata.Movie, opt AddO
 				}
 				rows.Close()
 			}
-			folderName = FindFolder(lf.Path, folderName, TitleFacts(t, year), func(d string) bool { return taken[FolderKey(d, fold)] })
+			folderName = onDisk.Find(TitleFacts(t, year), func(d string) bool { return taken[FolderKey(d, fold)] })
 		}
 		v := &mediafiles.Version{TitleID: t.ID, Label: MainLabelFor(opt.MainFourK, opt.MainLabel), PickRulesID: prID, LibraryFolderID: lf.ID,
 			FolderName: folderName, KeepUpToDate: keep, IsMain: true, FourK: opt.MainFourK, AskLine: opt.MainLine, AudioLanguages: NewTitleAudio(&lf, opt.Adopt != nil)}
