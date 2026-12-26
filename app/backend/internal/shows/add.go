@@ -285,6 +285,9 @@ func (s *Service) AddShow(ctx context.Context, id string, opt ShowAddOptions, by
 	var onDisk library.FolderList
 	var fold bool
 	if opt.Adopt == nil {
+		if err := refuseShow(ctx, db, sh.IDs); err != nil {
+			return 0, 0, err
+		}
 		fold = library.FoldsCase(lf.Path)
 		onDisk = listForAdd(lf.Path, mediafiles.ShowFolderIn(ns, mediafiles.NameFacts{Title: sh.Name, Year: max(sh.Year, 0), TMDB: sh.IDs["tmdb"], TVDB: sh.IDs["tvdb"], IMDB: sh.IDs["imdb"]}))
 	}
@@ -292,15 +295,8 @@ func (s *Service) AddShow(ctx context.Context, id string, opt ShowAddOptions, by
 	var t mediafiles.Title
 	var sync ShowSync
 	err = s.Store.Write(ctx, func(tx *sql.Tx) error {
-		if existing, err := library.ShowByIDs(ctx, tx, sh.IDs); err != nil {
+		if err := refuseShow(ctx, tx, sh.IDs); err != nil {
 			return err
-		} else if existing != 0 {
-			return &ShowAlreadyAddedError{TitleID: existing}
-		}
-		if on, err := library.ShowOnNeverAdd(ctx, tx, sh.IDs); err != nil {
-			return err
-		} else if on {
-			return ErrShowNeverAdd
 		}
 		prID := opt.PickRulesID
 		if prID == 0 && lf.DefaultPickRules != nil {
