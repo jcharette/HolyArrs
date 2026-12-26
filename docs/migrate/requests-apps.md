@@ -1,11 +1,11 @@
 ---
 title: Seerr and Overseerr
-description: Import people, permissions and open requests from Seerr or Overseerr into HolyArrs.
+description: Import people, permissions and requests from Seerr or Overseerr into HolyArrs.
 level: Setup
 sidebar: { order: 4 }
 ---
 
-Bring over the people who ask for titles, their limits and their open requests, so nobody asks twice.
+Bring over the people who ask for titles, their limits and their requests, so nobody asks twice.
 
 ## Before you start
 
@@ -27,11 +27,11 @@ Bring over the people who ask for titles, their limits and their open requests, 
 | People | People, turned off until you invite them, as **members** with matching permissions and their weekly request limit. Passwords stay behind. |
 | Admins | Members, unless you turn on **Keep as admin**. |
 | The owner | You, only if you turn on **This is me**. |
-| Waiting or approved requests | **Requests**, with the right person. They do not count against anyone's weekly limit. |
+| Waiting, approved and finished requests | **Requests**, with the right person. They do not count against anyone's weekly limit. |
 
-An email that is not one plain address is left out. An approved request whose title did not come over waits for approval again. An approved request for a show that is only partly there stays open until every season it asked for is in the Library.
+An email that is not one plain address is left out. An approved request stays approved; it shows as failed until its title (for a 4K request, its 4K copy) is in the Library. An approved request for a season that has not arrived stays open until every episode it asked for that has aired is in the Library; before the import it is listed as approved, also when the same import brings those episodes. Finished requests come over as done.
 
-Stays behind: request tags, avatars and finished or turned-down requests (only counted).
+Stays behind: request tags, avatars and failed or turned-down requests (only counted).
 
 ## Choices
 
@@ -51,7 +51,8 @@ The same choice shows when HolyArrs cannot tell if a person is one an earlier im
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | The Import button is greyed out | A person still needs a choice. | Answer every row under **Needs a choice**. |
-| A request waits for approval again | Its title did not come over. | Import the Radarr or Sonarr that holds it, then approve. |
+| An approved request shows as failed | Its title did not come over. | Import the Radarr or Sonarr that holds it. The request finds it by itself; one for 4K does so after a restart. |
+| A season that is not there shows as done | It was imported with 1.4.15 or older. | Remove that request, read Seerr again, then import again. |
 | A person is missing | Their email was not one plain address. | Invite them by hand. |
 
 ## For experts

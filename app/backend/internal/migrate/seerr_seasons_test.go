@@ -3,6 +3,7 @@ package migrate
 import (
 	"net/http"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -20,14 +21,14 @@ func TestSeerrPartlyAvailableShow(t *testing.T) {
 	}
 	reqs := []any{
 		req(1, 4, false, season(3, 2)),
-		req(2, 4, false, season(1, 5), season(2, 5)),
+		req(2, 4, false, season(2, 5), season(1, 5)), // season 1 was added later
 		req(3, 4, false, season(1, 5), season(2, 2)),
 		req(4, 5, false, season(1, 2)),
-		req(5, 4, false),
+		req(5, 4, false), // its seasons were deleted
 		req(6, 4, true, season(1, 2)),
 		req(7, 3, false, season(1, 2)),
 	}
-	want := map[int64]bool{1: false, 2: true, 3: false, 4: true, 5: false, 6: false, 7: false}
+	want := map[int64]bool{1: false, 2: true, 3: false, 4: true, 5: true, 6: false, 7: false}
 	page := func(all []any) func(*http.Request) any {
 		return func(*http.Request) any {
 			return map[string]any{"pageInfo": map[string]any{"pages": 1, "page": 1, "results": len(all)}, "results": all}
@@ -46,6 +47,9 @@ func TestSeerrPartlyAvailableShow(t *testing.T) {
 	for _, rq := range s.Requests {
 		if rq.Done != want[rq.SourceID] || rq.State != "approved" {
 			t.Errorf("request %d: done %v, state %s", rq.SourceID, rq.Done, rq.State)
+		}
+		if !slices.IsSorted(rq.Seasons) {
+			t.Errorf("request %d: seasons %v", rq.SourceID, rq.Seasons)
 		}
 	}
 }

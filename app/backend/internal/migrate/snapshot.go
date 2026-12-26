@@ -315,7 +315,7 @@ type Request struct {
 	Kind     string            `json:"kind"` // movie, show
 	IDs      map[string]string `json:"ids"`  // tmdb, tvdb, imdb
 	State    string            `json:"state"`
-	// Done: the old app already finished it (its title is there, whole or in part).
+	// Done: the old app already finished it (the movie, or every season asked for, is there).
 	Done      bool   `json:"done,omitempty"`
 	Seasons   []int  `json:"seasons,omitempty"`
 	By        int64  `json:"by"` // User.SourceID

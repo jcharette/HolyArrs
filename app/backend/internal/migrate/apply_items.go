@@ -602,6 +602,27 @@ func (r *run) ask(it Item) (string, string) {
 	}
 	note = strings.Trim(note, "; ")
 	what := map[string]string{"asked": "waiting", "approved": "approved", "available": "done"}[state]
+	row := domain.Ask{Kind: a.Kind, TMDBID: tmdb, Name: it.Name, State: state, Note: clip(note, 300),
+		Ref: a.Ref, SourceIDs: a.IDs, Seasons: append([]int{}, a.Seasons...), Albums: []domain.AskAlbum{}, FourK: a.FourK}
+	if a.Kind == "movie" {
+		row.Seasons = []int{}
+	}
+	requests.ImportedQuality(&row)
+	if titleID != 0 {
+		row.TitleID = &titleID
+	}
+	if a.Kind == "show" && state == "approved" {
+		// Everything it asked for is on file: finished here too, with no
+		// "Ready to watch" for something that came with the move.
+		ready, err := requests.ShowIn(r.ctx, r.m.Store.Read(), row)
+		if err != nil {
+			return ResFailed, err.Error()
+		}
+		if ready {
+			state, row.State = "available", "available"
+			what = "done"
+		}
+	}
 	if r.dry {
 		if by < 0 {
 			return ResCreate, what + ", by the new person"
@@ -619,26 +640,7 @@ func (r *run) ask(it Item) (string, string) {
 	if timeErr != nil {
 		return ResFailed, "the import's stable request time was not found: " + timeErr.Error()
 	}
-	row := domain.Ask{Kind: a.Kind, TMDBID: tmdb, Name: it.Name, State: state, AskedBy: by, AskedAt: asked, Note: clip(note, 300),
-		Ref: a.Ref, SourceIDs: a.IDs, Seasons: append([]int{}, a.Seasons...), Albums: []domain.AskAlbum{}, FourK: a.FourK}
-	if a.Kind == "movie" {
-		row.Seasons = []int{}
-	}
-	requests.ImportedQuality(&row)
-	if titleID != 0 {
-		row.TitleID = &titleID
-	}
-	if a.Kind == "show" && state == "approved" {
-		// Everything it asked for is on file: finished here too, with no
-		// "Ready to watch" for something that came with the move.
-		ready, err := requests.ShowIn(r.ctx, r.m.Store.Read(), row)
-		if err != nil {
-			return ResFailed, err.Error()
-		}
-		if ready {
-			state, row.State, what = "available", "available", "done"
-		}
-	}
+	row.AskedBy, row.AskedAt = by, asked
 	r.askDetails(&row)
 	var decidedBy int64
 	var expectedDeciderFP string

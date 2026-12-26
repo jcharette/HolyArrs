@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
 
@@ -175,7 +176,9 @@ func TestMoveShowRequestComesBackWithMoreSeasons(t *testing.T) {
 }
 
 // An approved request whose seasons all came over with their files is
-// finished at once; one that lacks an aired episode stays open.
+// finished at once; one that lacks an aired episode stays open. A season with
+// nothing aired yet holds up only a request for it alone. The dry run says the
+// same once the show is here.
 func TestMoveShowRequestAlreadyIn(t *testing.T) {
 	right := cunk(map[string]string{"tmdb": "211", "tvdb": "414217", "imdb": "tt16867040"})
 	aired := time.Date(2022, 9, 1, 0, 0, 0, 0, time.UTC)
@@ -183,23 +186,73 @@ func TestMoveShowRequestAlreadyIn(t *testing.T) {
 	for _, e := range [][2]int{{1, 1}, {1, 2}, {2, 1}} {
 		right.Episodes = append(right.Episodes, metadata.Episode{Season: e[0], Number: e[1], AirDate: &aired, AirDay: "2022-09-01"})
 	}
+	later := time.Date(2099, 9, 1, 0, 0, 0, 0, time.UTC)
+	right.Seasons = append(right.Seasons, metadata.Season{Number: 3})
+	right.Episodes = append(right.Episodes, metadata.Episode{Season: 3, Number: 1, AirDate: &later, AirDay: "2099-09-01"})
 	l, _ := cunkSetup(t, cunkSonarr, []metadata.Show{right}, cunkFiles...)
 	ids := map[string]string{"tvdb": "414217", "tmdb": "211"}
 	seerr := &Snapshot{Kind: Seerr, Via: ViaAPI,
 		Users:    []User{{SourceID: 1, Name: "luis", Admin: true, Owner: true}, {SourceID: 2, Name: "Ana", Permissions: []string{"REQUEST"}}},
-		Requests: []Request{seerrAsk(21, 2, false, ids, 1), seerrAsk(22, 2, false, ids, 2)}}
+		Requests: []Request{seerrAsk(21, 2, false, ids, 1), seerrAsk(22, 2, false, ids, 2), seerrAsk(23, 2, false, ids, 1, 3), seerrAsk(24, 2, false, ids, 3)}}
 	seerr.finish()
 	saved, err := Save(context.Background(), l.st, 1, seerr)
 	if err != nil {
 		t.Fatal(err)
 	}
 	l.snaps = append(l.snaps, saved.ID)
+	l.people["person:seerr:2"] = "skip"
 	l.move(t, Choices{})
 	if n := l.count(t, showFilled); n != 2 {
 		t.Fatalf("%d episodes have a file", n)
 	}
 	got := askSeasons(t, l)
-	if got["[1]"] != "available 1" || got["[2]"] != "approved 1" || len(got) != 2 {
+	if got["[1]"] != "available 1" || got["[2]"] != "approved 1" || got["[1,3]"] != "available 1" || got["[3]"] != "approved 1" || len(got) != 4 {
 		t.Errorf("requests %v", got)
+	}
+	if err := l.st.Write(context.Background(), func(tx *sql.Tx) error {
+		_, err := tx.Exec("DELETE FROM asks")
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	dry := l.mv.Run(context.Background(), 0, l.plan(t), true, domain.Actor{Kind: "user", ID: 1}, nil)
+	for key, want := range map[string]string{"ask:seerr:21": "done", "ask:seerr:22": "approved", "ask:seerr:23": "done", "ask:seerr:24": "approved"} {
+		if got := lineOf(t, dry, key); !strings.HasPrefix(got.Detail, want) {
+			t.Errorf("dry run, %s: %s %q, want %q", key, got.Result, got.Detail, want)
+		}
+	}
+}
+
+// A movie request finished in the old app, or here since, is not added again
+// by the next import.
+func TestMoveMovieRequestsTwice(t *testing.T) {
+	l := newMoveLabWith(t, func(_, _, seerr *Snapshot) {
+		done, open := seerrAsk(11, 2, true, map[string]string{"tmdb": "9001"}), seerrAsk(12, 2, false, map[string]string{"tmdb": "9002"})
+		for i := range seerr.Users {
+			seerr.Users[i].Kind, seerr.Users[i].ExternalID = "plex", strings.Repeat("7", i+3)
+		}
+		done.Kind, open.Kind = "movie", "movie"
+		seerr.Requests = []Request{done, open}
+	})
+	first := l.move(t, Choices{})
+	if err := l.st.Write(context.Background(), func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE asks SET state = 'available' WHERE tmdb_id = '9002'")
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	second := l.move(t, Choices{})
+	if n := l.count(t, "SELECT count(*) FROM asks WHERE kind = 'movie'"); n != 2 {
+		t.Errorf("%d movie requests, want 2", n)
+	}
+	for _, key := range []string{"ask:seerr:11", "ask:seerr:12"} {
+		if got := lineOf(t, second.Report, key); got.Result != ResAlready {
+			t.Errorf("%s: %s %s", key, got.Result, got.Detail)
+		}
+	}
+	l.undo(t, second.ID)
+	l.undo(t, first.ID)
+	if n := l.count(t, "SELECT count(*) FROM asks WHERE kind = 'movie'"); n != 0 {
+		t.Errorf("%d left after undo", n)
 	}
 }

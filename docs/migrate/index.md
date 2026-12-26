@@ -128,7 +128,7 @@ A person choice is `owner` (old app's owner only), `admin`, `merge` or `skip`. G
 | --- | --- |
 | [Sonarr and Radarr](sonarr-radarr.md) | Bring over folders, shows, movies and their rules. Do this first. |
 | [Lidarr, Bazarr and Prowlarr](lidarr-bazarr-prowlarr.md) | Bring over music, subtitle languages and Indexers. |
-| [Seerr and Overseerr](requests-apps.md) | Bring over people and open requests. |
+| [Seerr and Overseerr](requests-apps.md) | Bring over people and requests. |
 | [Profilarr](profilarr.md) | Keep Profilarr or Recyclarr, or bring formats over. |
 | [Read your old apps](what-is-read.md) | See exactly what HolyArrs reads and keeps. |
 | [Import keys from a file](import-secrets.md) | Type many keys at once. |

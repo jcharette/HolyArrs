@@ -10,7 +10,7 @@ Decide on requests as the owner or an admin.
 
 1. Open **Requests**. The menu badge shows how many wait.
 2. Open a request. You see what was asked and who asked.
-3. Under **Copies**, tick what to add: the main copy, **4K**, or both. What was asked is ticked, also when it was asked in two requests. A request whose copy you untick is declined.
+3. Under **Copies**, tick what to add: the main copy, **4K**, or both. What was asked is ticked, also when it was asked in two requests. A request whose copy you untick is declined. A request for other seasons of the show is not touched: open it to decide on it.
 4. The **Quality** row is for the main copy. Pick another line to approve it with that instead.
 5. To put the title somewhere else, pick a **Library folder**. **Usual folder** follows the [Request rules](settings.md#where-approved-titles-go).
 6. For a show or artist, untick seasons or albums you do not want.
