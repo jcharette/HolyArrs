@@ -3,6 +3,7 @@ package requests
 import (
 	"context"
 	"sort"
+	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
@@ -113,6 +114,19 @@ func askTarget(a domain.Ask) string {
 		return QualityFourK
 	}
 	return lineTarget(a.Quality, a.QualityExtra)
+}
+
+// ShowIn says whether every aired episode a show ask is for is in the
+// Library, in the ask's own copy: when it is, the ask is finished.
+func ShowIn(ctx context.Context, db querier, a domain.Ask) (bool, error) {
+	if a.TitleID == nil || a.FutureOnly {
+		return false, nil
+	}
+	vid, err := copyOfAsk(ctx, db, a)
+	if err != nil {
+		return false, err
+	}
+	return showReady(ctx, db, *a.TitleID, vid, a.Seasons, a.Episodes, time.Now())
 }
 
 // copyOfAsk finds the Version holding ask a's own copy, 0 when there is none.

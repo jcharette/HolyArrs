@@ -25,6 +25,7 @@ type askBaseline struct {
 	UserID          int64  `json:"user_id"`
 	AskedAt         string `json:"asked_at"`
 	UserFingerprint string `json:"user_fingerprint"`
+	State           string `json:"state,omitempty"` // as imported: a finished one can be undone too
 }
 
 type askPersonMark struct {

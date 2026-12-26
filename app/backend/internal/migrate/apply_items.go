@@ -496,7 +496,7 @@ func (r *run) createAsk(it Item, row *domain.Ask, by int64, asked time.Time, exp
 		if _, err = tx.Exec("INSERT INTO ask_people (ask_id, user_id, asked_at, counted) VALUES (?, ?, ?, 0)", id, by, database.FormatTime(asked)); err != nil {
 			return err
 		}
-		baseline, _ := json.Marshal(askBaseline{UserID: by, AskedAt: database.FormatTime(asked), UserFingerprint: askerFP})
+		baseline, _ := json.Marshal(askBaseline{UserID: by, AskedAt: database.FormatTime(asked), UserFingerprint: askerFP, State: row.State})
 		return r.markTx(tx, it.Key, "ask", id, "", string(baseline))
 	})
 	return id, err
@@ -508,7 +508,6 @@ func (r *run) ask(it Item) (string, string) {
 		return ResSkipped, "its part is off"
 	}
 	tmdb := a.IDs["tmdb"]
-	existing := r.id(`SELECT id FROM asks WHERE kind = ? AND four_k = ? AND state IN ('asked', 'approved') AND (ref = ? OR (tmdb_id != '' AND tmdb_id = ?))`, a.Kind, a.FourK, a.Ref, tmdb)
 	var titleID int64
 	if a.Kind == "movie" {
 		titleID, _ = library.TitleByTMDB(r.ctx, r.m.Store.Read(), tmdb)
@@ -526,6 +525,7 @@ func (r *run) ask(it Item) (string, string) {
 			note = strings.TrimSpace(note + "; asked by " + a.ByName + " in " + a.App)
 		}
 	}
+	existing := r.askHere(it.Key, a, by)
 	if existing != 0 {
 		expectedAskFP, askIdentityErr := askIdentity(r.ctx, r.m.Store.Read(), existing)
 		expectedUserFP, userIdentityErr := r.expectedUserIdentity(a.By, by)
@@ -627,6 +627,17 @@ func (r *run) ask(it Item) (string, string) {
 	requests.ImportedQuality(&row)
 	if titleID != 0 {
 		row.TitleID = &titleID
+	}
+	if a.Kind == "show" && state == "approved" {
+		// Everything it asked for is on file: finished here too, with no
+		// "Ready to watch" for something that came with the move.
+		ready, err := requests.ShowIn(r.ctx, r.m.Store.Read(), row)
+		if err != nil {
+			return ResFailed, err.Error()
+		}
+		if ready {
+			state, row.State, what = "available", "available", "done"
+		}
 	}
 	r.askDetails(&row)
 	var decidedBy int64

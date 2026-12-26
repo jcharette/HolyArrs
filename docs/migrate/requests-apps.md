@@ -29,7 +29,7 @@ Bring over the people who ask for titles, their limits and their open requests, 
 | The owner | You, only if you turn on **This is me**. |
 | Waiting or approved requests | **Requests**, with the right person. They do not count against anyone's weekly limit. |
 
-An email that is not one plain address is left out. An approved request whose title did not come over waits for approval again.
+An email that is not one plain address is left out. An approved request whose title did not come over waits for approval again. An approved request for a show that is only partly there stays open until every season it asked for is in the Library.
 
 Stays behind: request tags, avatars and finished or turned-down requests (only counted).
 
