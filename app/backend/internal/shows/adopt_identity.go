@@ -181,14 +181,14 @@ type fileMatch struct {
 // alone. Every episode of a multi-episode file must be found.
 func (x *episodeIndex) matchFile(p releasename.Result, base, order string) fileMatch {
 	n := p.Show
-	found, why := mediafiles.MatchEpisodes(p, order, x.refs)
+	_, why := mediafiles.MatchEpisodes(p, order, x.refs)
 	abs, title := sonarrParts(strings.TrimSuffix(base, path.Ext(base)))
 	names := namesOf(title)
 	switch {
 	case n.Conf == releasename.Guess:
 		return fileMatch{why: why}
 	case p.Kind.Value == releasename.KindDaily:
-		return x.byAirDay(found, n.AirDate, names, why)
+		return x.byAirDay(mediafiles.EpisodesOn(n.AirDate, x.refs), n.AirDate, names, why)
 	case p.Kind.Value == releasename.KindAbsolute:
 		return x.byRunningNumber(n.Absolute, n.Special, names, why)
 	case len(n.Seasons) == 1 && len(n.Episodes) > 0:
@@ -281,7 +281,7 @@ func (x *episodeIndex) byRunningNumber(nums []int, special bool, names fileNames
 }
 
 // byAirDay takes the episodes that aired on the day a daily name gives,
-// found by MatchEpisodes. The day places the file; its name only picks
+// specials included. The day places the file; its name only picks
 // among the episodes of that day, and a name that is another episode's,
 // or no episode's, leaves it alone (on TheTVDB the second only counts).
 // A name with no episode name of that day to check it by leaves it alone

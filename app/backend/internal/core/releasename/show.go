@@ -696,7 +696,7 @@ func parseShow(r *Result, h showHit, pre, post string, trailing []string, anime 
 	}
 	r.Title = sure(title)
 	r.KanaTitle = kanaReading(toks)
-	if h.kind == KindEpisode {
+	if h.kind == KindEpisode || h.kind == KindDaily {
 		n.Name = episodeName(post)
 	}
 	// " - Episode Title" after the episode number is how the old apps name

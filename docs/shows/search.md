@@ -134,7 +134,7 @@ Feed check interval and the nightly search count are shared with movies, see [Se
 | Several episodes | `S01E02E03` or `S01E02-E04` |
 | A whole season (season pack) | `Copper.Valley.S01.1080p.BluRay` |
 | Several seasons | `S01-S03`, `S01 and S02`, `Seasons 1, 2 and 3` |
-| An air date, for talk shows and news | `The.Late.Lamp.Show.2025.03.14` |
+| An air date, for talk shows and news | `The.Late.Lamp.Show.2025.03.14`. When several episodes aired that day, the episode name picks; without one a special gives way, and with two regular episodes you pick it from that episode's own search |
 | A running number, for anime | `[Group] Starfall Kitchen - 112 [1080p]` |
 | A special | `S00E03`, `S04E00` or `OVA 02` |
 | A season named by its name | `Copper.Valley.Rising.01-03` or `Copper Valley Rising` |

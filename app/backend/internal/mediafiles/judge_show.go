@@ -128,11 +128,7 @@ func MatchEpisodes(p releasename.Result, order string, eps []EpisodeRef) ([]Epis
 		}
 		return out, ""
 	case releasename.KindDaily:
-		find(func(e EpisodeRef) bool { return e.AirDay == sh.AirDate })
-		if len(out) == 0 {
-			return nil, "no episode aired on " + sh.AirDate
-		}
-		return out, ""
+		return onAirDay(sh, eps)
 	case releasename.KindAbsolute:
 		var missing []string
 		for _, n := range sh.Absolute {
@@ -180,6 +176,43 @@ func MatchEpisodes(p releasename.Result, order string, eps []EpisodeRef) ([]Epis
 	}
 	_ = order // every order keeps season and episode numbers; daily and absolute names are matched above
 	return out, ""
+}
+
+// EpisodesOn are the episodes that aired on a day, specials included.
+func EpisodesOn(day string, eps []EpisodeRef) []EpisodeRef {
+	var out []EpisodeRef
+	for _, e := range eps {
+		if e.AirDay == day {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// onAirDay is the one episode a daily Release holds. When several aired that
+// day, its episode name picks; without one a special gives way to the day's
+// only regular episode, and otherwise the day alone cannot tell them apart.
+func onAirDay(sh *releasename.ShowNumbers, eps []EpisodeRef) ([]EpisodeRef, string) {
+	day := EpisodesOn(sh.AirDate, eps)
+	if len(day) == 0 {
+		return nil, "no episode aired on " + sh.AirDate
+	}
+	if len(day) == 1 {
+		return day, ""
+	}
+	if e, ok := byName(sh.Name, nil, day); ok {
+		return []EpisodeRef{e}, ""
+	}
+	var regular []EpisodeRef
+	for _, e := range day {
+		if e.Season > 0 {
+			regular = append(regular, e)
+		}
+	}
+	if len(regular) == 1 {
+		return regular, ""
+	}
+	return nil, fmt.Sprintf("%d episodes aired on %s; pick the episode by hand", len(day), sh.AirDate)
 }
 
 // byName is the episode a single-episode Release's name names when its
