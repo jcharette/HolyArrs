@@ -149,6 +149,7 @@ const handLines = { 'Because you have {name}': 'suggest',
 	'Download removed by {name}; its files were kept: {why}': 'downloads', 'Download removed; its files were kept: {why}': 'downloads',
 	// Why the files stayed (seed_cleanup.go keepFilesWhy, remove_done.go doneKeepWhy), said inside the line above.
 	'{path} is a Library folder or is in or around one': 'downloads', '{path} is a whole save folder': 'downloads',
+	"{path} is in or around HolyArrs's own data": 'downloads',
 	'{name} did not say where they are': 'downloads', 'HolyArrs could not read its Library folders': 'downloads',
 	'HolyArrs could not check whether another torrent uses them': 'downloads', 'another torrent in {name} uses {path}': 'downloads',
 	'HolyArrs could not reach {name}': 'downloads',

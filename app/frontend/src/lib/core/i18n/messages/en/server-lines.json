@@ -3061,5 +3061,6 @@
 	"server.health.does-not-answer-2": "does not answer: {d}",
 	"server.health.turned-down-the-sign-in": "turned down the sign-in",
 	"server.health.turned-down-the-sign-in-2": "turned down the sign-in: {d}",
-	"server.library.moved-files-to-library-folder-still": "Moved {moved} files to Library folder {label}; still in the old folder: {left}"
+	"server.library.moved-files-to-library-folder-still": "Moved {moved} files to Library folder {label}; still in the old folder: {left}",
+	"server.downloads.is-in-or-around-holyarrs-s": "{path} is in or around HolyArrs's own data"
 }
