@@ -138,7 +138,7 @@ func (h *handler) removeDownloads(w http.ResponseWriter, r *http.Request, ids []
 	for _, id := range ids {
 		_, err := h.Downloads().RemoveSaid(ctx, id, c, actor(r), who)
 		switch {
-		case errors.Is(err, downloads.ErrNotActive), errors.Is(err, downloads.ErrImporting), errors.Is(err, downloads.ErrDownloaderReadOnly):
+		case errors.Is(err, downloads.ErrNotActive), errors.Is(err, downloads.ErrImporting), errors.Is(err, downloads.ErrCutOff), errors.Is(err, downloads.ErrDownloaderReadOnly):
 			message(w, http.StatusConflict, err.Error())
 			return
 		case err != nil:

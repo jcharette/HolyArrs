@@ -308,6 +308,7 @@ func (im *Importer) guessByHand(ctx context.Context, db *sql.DB, cache map[int64
 
 // ImportByHand imports the chosen items and returns one result each.
 func (im *Importer) ImportByHand(ctx context.Context, items []ByHandItem, by domain.Actor) ([]ByHandResult, error) {
+	defer byHandStarts()()
 	unlock := im.Store.LockFiles()
 	defer unlock()
 	db := im.Store.Read()

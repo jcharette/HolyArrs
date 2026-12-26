@@ -159,6 +159,7 @@ const handLines = { 'Because you have {name}': 'suggest',
 	"Not downloaded: it's on {name}. Approve it again to download it anyway.": 'requests',
 	"It's on {name}, one of the streaming services set in Requests settings, so it was not downloaded. Approve it again to download it anyway.": 'requests',
 	"HolyArrs is putting this download's files in the library; remove it once that is done": 'downloads',
+	'the import of this download was cut short; import it from its card first, or choose Stop looking there if that fails, then remove it': 'downloads',
 	'this Downloader is read-only: turn on "HolyArrs can change this Downloader" in its settings to remove it from here': 'downloads',
 	// migrate seasonsNote: a show found only by the old app's TMDB number, with and without files to place.
 	"{d}; found only by the old app's TMDB number, as {other}: check that it is the same show. If it is, its seasons are numbered differently here, so its files wait in Leftover files for you to place; if it is not, remove it. Keep up to date is off and the old app's season choices were not used, so nothing is downloaded until you turn it on": 'migrate',

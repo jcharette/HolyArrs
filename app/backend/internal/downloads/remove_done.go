@@ -20,6 +20,8 @@ import (
 var (
 	// ErrImporting means HolyArrs is placing the download's files right now.
 	ErrImporting = errors.New("HolyArrs is putting this download's files in the library; remove it once that is done")
+	// ErrCutOff means an import of the download was cut short and its card waits.
+	ErrCutOff = errors.New("the import of this download was cut short; import it from its card first, or choose Stop looking there if that fails, then remove it")
 	// ErrDownloaderReadOnly means the Downloader is set so HolyArrs only reads it.
 	ErrDownloaderReadOnly = errors.New(`this Downloader is read-only: turn on "HolyArrs can change this Downloader" in its settings to remove it from here`)
 )
@@ -39,10 +41,12 @@ func (m *Manager) doneRemovable(ctx context.Context, dr domain.Downloader, d dom
 // doneSettled refuses while an import places the files, and keeps an
 // imported download's Release from being turned down or searched again.
 func (m *Manager) doneSettled(ctx context.Context, d domain.Download, c *RemoveChoice) error {
-	if running, err := mediafiles.ImportRunning(ctx, m.Store.Read(), d.ID); err != nil {
+	if running, onCard, err := mediafiles.ImportRunning(ctx, m.Store.Read(), d.ID); err != nil {
 		return err
 	} else if running {
 		return ErrImporting
+	} else if onCard {
+		return ErrCutOff
 	}
 	if settled, err := mediafiles.ImportSettled(ctx, m.Store.Read(), d.ID, d.SlotIDs); err != nil {
 		return err

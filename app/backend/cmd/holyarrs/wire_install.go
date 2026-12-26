@@ -16,8 +16,9 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/backups"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
-	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/updates"
 )
 
@@ -77,9 +78,14 @@ func wireInstaller(c config, s *database.Store, uc *updates.Checker, bm *backups
 			return &updates.Backup{Name: b.Name, To: b.ToVersion, At: b.CreatedAt}, nil
 		},
 		PutBack: bm.StageFor,
+		// Only an import that runs holds an update. One cut short that waits
+		// for its next try goes on after it, as after any restart.
 		Busy: func() string {
-			n, err := mediafiles.ImportsAtWork(context.Background(), s.Read())
-			if err != nil || n == 0 {
+			n, err := jobs.CountRunning(context.Background(), s.Read(), importer.KindImport)
+			if err != nil {
+				n = 0
+			}
+			if n += importer.ByHandRunning(); n == 0 {
 				return ""
 			}
 			return fmt.Sprintf("%d imports", n)

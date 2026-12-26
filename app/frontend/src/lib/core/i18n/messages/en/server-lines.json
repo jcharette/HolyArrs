@@ -2950,6 +2950,7 @@
 	"server.migrate.stop-looking-for-deleted-tracks": "Stop looking for deleted tracks",
 	"server.mediafiles.is-left-to-the-other-copy": "{step} is left to the other copy; this 4K copy waits for 2160p",
 	"server.downloads.the-release-was-turned-down-before": "the Release was turned down before it was sent",
+	"server.downloads.the-import-of-this-download-was": "the import of this download was cut short; import it from its card first, or choose Stop looking there if that fails, then remove it",
 	"server.updates.an-update-is-being-installed-try": "an update is being installed; try again when it is done",
 	"server.updates.only-the-owner-can-put-back": "only the owner can put back the data from before the update",
 	"server.updates.the-backup-from-before-the-update": "the backup from before the update is not ready yet; try again in a few minutes, or see the log",

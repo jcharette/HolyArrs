@@ -29,3 +29,10 @@ func KindRunning(ctx context.Context, q database.Querier, kind string) (bool, er
 	err := q.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM jobs WHERE kind = ? AND state = 'running')", kind).Scan(&running)
 	return running, err
 }
+
+// CountRunning counts the Jobs of the kind running right now.
+func CountRunning(ctx context.Context, q database.Querier, kind string) (int, error) {
+	var n int
+	err := q.QueryRowContext(ctx, "SELECT count(*) FROM jobs WHERE kind = ? AND state = 'running'", kind).Scan(&n)
+	return n, err
+}
