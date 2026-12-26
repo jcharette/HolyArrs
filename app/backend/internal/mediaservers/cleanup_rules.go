@@ -619,7 +619,11 @@ func evaluate(r CleanupRule, s *cleanupSnap, now time.Time) []CleanupMatch {
 		if !ok {
 			continue
 		}
-		out = append(out, CleanupMatch{TitleID: t.ID, Kind: t.Kind, Name: t.Name, Year: t.Year, Bytes: t.Bytes, Why: why, Skip: skipWhy(t, s, now)})
+		skip := skipWhy(t, s, now)
+		if skip == "" && r.LibraryFolderID != nil && slices.ContainsFunc(t.Folders, func(f int64) bool { return f != *r.LibraryFolderID }) {
+			skip = "other_folder" // deleting the title would take its copy in another folder too (#3008)
+		}
+		out = append(out, CleanupMatch{TitleID: t.ID, Kind: t.Kind, Name: t.Name, Year: t.Year, Bytes: t.Bytes, Why: why, Skip: skip})
 	}
 	return out
 }

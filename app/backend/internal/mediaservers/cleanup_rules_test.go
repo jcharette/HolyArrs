@@ -140,6 +140,16 @@ func TestCleanupSkips(t *testing.T) {
 			}
 		})
 	}
+	t.Run("copy in another folder", func(t *testing.T) {
+		folder := int64(1)
+		s := snapWorld(now)
+		s.titles[0].Folders = []int64{1, 2}
+		r := CleanupRule{Kind: "movie", LibraryFolderID: &folder, Conditions: CleanupConditions{FinishedBy: &FinishedBy{Days: 30}}}
+		ms := evaluate(r, s, now)
+		if len(ms) == 0 || ms[0].TitleID != 1 || ms[0].Skip != "other_folder" {
+			t.Fatalf("got %+v, want skip %q", ms, "other_folder")
+		}
+	})
 }
 
 func TestCheckRule(t *testing.T) {
