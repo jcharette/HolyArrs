@@ -533,6 +533,9 @@ HolyArrs answers `{id, status: 200}` and opens the page, or `{id, status: 400}` 
 
 A page can load its own files (scripts, module scripts, style sheets, pictures and fonts) by relative path, such as `app.js` or `fonts/body.woff2`; HolyArrs fetches each from your plugin. Nothing outside your plugin's files loads, and the page reaches HolyArrs only through the bridge.
 
+- The page's address lasts 10 minutes. Its files load only while the person who opened the page is signed in and may still open it.
+- All your pages share their files, except that the `file` of a page loads only for people who may open that page. If your page links to another of your pages, expect that some people can't open it.
+
 Your page is told the theme the person picked in HolyArrs, `light` or `dark`. Use it rather than `prefers-color-scheme`: inside the sandboxed frame that always follows the device, so it is wrong for anyone who picked a theme in HolyArrs that differs from their device's.
 
 - The page's address ends in `?theme=light` or `?theme=dark`, so you can draw in the right theme from the first paint.

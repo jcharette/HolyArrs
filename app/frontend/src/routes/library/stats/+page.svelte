@@ -302,7 +302,7 @@
 	.sm-kind, .sm-mode { display: flex; flex: none; min-width: 0; max-width: 100%; }
 	@media (max-width: 639px) {
 		:global(.tp-bar:has(.sm-mode) .tp-name) { flex: none; margin: 0; font-size: 24px; white-space: nowrap; }
-		.sm-mode { order: 2; flex: 1 1 0; justify-content: flex-end; }
+		.sm-mode { order: 2; flex: 1 1 auto; justify-content: flex-end; }
 		.sm-mode :global(.ui-seg:not(.wrap) button span) { white-space: nowrap; }
 		.sm-kind { order: 3; }
 		:global(.tp-bar:has(.sm-mode) .tp-gap) { display: none; }

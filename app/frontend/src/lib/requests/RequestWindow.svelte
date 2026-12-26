@@ -534,7 +534,8 @@
 	.frame.status .sheet { bottom: calc(var(--big-h) + 14px); }
 	.big { position: absolute; left: 0; right: 0; bottom: 0; height: var(--big-h); display: flex; align-items: center; gap: 20px; padding: 0 28px; background: #0b0b0c; color: #fff; }
 	.says { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
-	.huge { font: 800 34px/1.1 var(--font-ui); letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	/* Room at the top for letters with two marks above them, such as in Lao; the layout stays. */
+	.huge { padding-top: .12em; margin-top: -.12em; font: 800 34px/1.1 var(--font-ui); letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	/* The status band is dark in both themes, so it keeps dark-theme tones (light ones fall under 3:1 here). */
 	.huge.tone-wait { color: #ffb340; }
 	.huge.tone-go { color: #6aa6ff; }

@@ -32478,7 +32478,7 @@
     },
     "/api/v1/search/suggest": {
       "get": {
-        "description": "The search field's live dropdown. Answers from the Library, the metadata server's suggest index (charted artists, albums and songs) and TMDB movies, shows and people; MusicBrainz is never asked. Each outside source has 700 ms; a slower one loses its rows. Ranked by 0.6 text match + 0.25 popularity + 0.15 have or asked, at most 3 of a kind and 8 in all. Kid limits apply: a Kid gets only Library titles they may see and no music. The words are not logged.",
+        "description": "The search field's live dropdown. Answers from the Library, the metadata server's suggest index (charted artists, albums and songs) and TMDB movies, shows and people; MusicBrainz is never asked. Each outside source has 700 ms; a slower one loses its rows. After 120 answers in a minute a person gets Library rows only for the rest of it, one answer at a time. Ranked by 0.6 text match + 0.25 popularity + 0.15 have or asked, at most 3 of a kind and 8 in all. Kid limits apply: a Kid gets only Library titles they may see and no music. The words are not logged.",
         "operationId": "searchSuggest",
         "parameters": [
           {

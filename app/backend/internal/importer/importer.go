@@ -505,6 +505,7 @@ func place(s mediafiles.PlanStep, ops Ops, resumeFrom time.Time) mediafiles.Plac
 		r.Outcome, r.Error = "refused", "a file appeared at the target"
 		return r
 	}
+	sweepStaleParts(filepath.Dir(s.TargetPath)) // a by-hand import cut off here left no note of it
 	if err := CheckSpace(filepath.Dir(s.TargetPath), sfi.Size()); err != nil {
 		r.Outcome, r.Error = "refused", err.Error()
 		return r
@@ -630,6 +631,8 @@ type Importer struct {
 	MayMove func(d domain.Downloader) bool
 
 	runs sync.Map
+
+	cutOff *[]string // see SweepCutOff
 
 	spaceMu sync.Mutex
 	booked  map[string]int64

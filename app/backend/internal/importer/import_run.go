@@ -181,6 +181,7 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 	if len(prior) == 1 && !dryRun {
 		restoreMoves(&prior[0])
 	}
+	sweepPlaces(ctx, db, placesOf(prior)) // what a run cut short left there, before any free space is counted
 	unpacked, cleanup, unpackWhy := unpackRars(ctx, d.ID, root, cands, rules, dryRun)
 	defer cleanup()
 	cands = append(cands, unpacked...)
@@ -200,7 +201,9 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 		plan = append(plan, unpackStep(root, unpackWhy))
 	}
 	gone := sourcesGone(root, plan, dr.Protocol == "usenet")
+	sweepPlaces(ctx, db, placesOf([]mediafiles.Import{{Plan: plan}}))
 	lowSpace, release := im.guard(plan, lf.Path, cands, rules)
+	lowSpace.unpackToo(unpacked)
 	defer release()
 	minutes := 0
 	if it.Runtime != nil {
@@ -224,8 +227,27 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 	if lowSpace != nil {
 		im.lowSpace(ctx, lowSpace, sl.ID, ti.ID, d.ID, by)
 	}
+	recorded := "" // where an earlier run, cut short, set the old copy aside
+	if len(prior) == 1 {
+		for _, r := range prior[0].Result {
+			if r.HeldAside != "" {
+				recorded = r.HeldAside
+			}
+		}
+	}
 	if up.lie != "" && !hasMain(plan) && !gone {
-		slotTo, err := im.reject(ctx, imp, sl, d, up.lie, by, up.old != nil, mediafiles.SlotKept(sl, it.KeepUpToDate, ver.KeepUpToDate))
+		hasOld := up.old != nil
+		if hasOld && recorded != "" {
+			// The old copy stays, so it goes back to its spot first.
+			if err := im.folderThere(ctx, lf, false, d.ID, by); err != nil {
+				return imp, err
+			}
+			if held, err := putBackHeld(recorded, filepath.Join(lf.Path, filepath.FromSlash(up.old.RelativePath)), *up.old); err != nil {
+				im.recordStuckHolds(ctx, lf.Path, ti.ID, sl.ID, []stuckHold{{up.old.ID, up.old.RelativePath, held, err}}, by)
+				hasOld = false
+			}
+		}
+		slotTo, err := im.reject(ctx, imp, sl, d, up.lie, by, hasOld, mediafiles.SlotKept(sl, it.KeepUpToDate, ver.KeepUpToDate))
 		if err != nil {
 			return imp, err
 		}
@@ -250,15 +272,11 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 		return imp, nil
 	}
 	resumable := map[string]time.Time{}
-	recorded := ""
 	if len(prior) == 1 {
 		imp.Meta = prior[0].Meta
 		for _, r := range prior[0].Result {
 			if r.Outcome == "placing" || r.Outcome == "placed" {
 				resumable[r.SourceFile] = prior[0].CreatedAt
-			}
-			if r.HeldAside != "" {
-				recorded = r.HeldAside
 			}
 		}
 	}
@@ -275,6 +293,7 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 		before = prior[0].Result
 	}
 	moveProof(plan, imp.Result, before)
+	imp.Result = carryHeld(imp.Result, recorded)
 	imp.State = "placing"
 	moved := false
 	if err := im.Store.Write(ctx, func(tx *sql.Tx) error {
@@ -297,14 +316,6 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 	}
 	if err := im.folderThere(ctx, lf, len(prior) == 0, d.ID, by); err != nil {
 		return imp, err
-	}
-
-	swept := map[string]bool{}
-	for _, st := range plan {
-		if st.Method == "hardlink" && !swept[filepath.Dir(st.TargetPath)] {
-			swept[filepath.Dir(st.TargetPath)] = true
-			sweepStaleParts(filepath.Dir(st.TargetPath))
-		}
 	}
 	heldEarly, sameIdx, oldAbs := "", -1, ""
 	if up.old != nil {
@@ -343,6 +354,7 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 	proof := imp.Result
 	imp.Result = execute(plan, trackCopy(d.ID, im.Ops), resumable)
 	keepProof(imp.Result, proof)
+	im.copyRefused(ctx, imp, unpacked, sl.ID, ti.ID, d.ID, by)
 	im.placeSideFiles(ctx, imp.FromPath, plan, imp.Result, false, nil)
 	if heldEarly != "" {
 		imp.Result[sameIdx].HeldAside = heldEarly
@@ -364,6 +376,12 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 			} else {
 				replacedTo = ""
 				imp.Result[sameIdx].HeldAside = ""
+			}
+		case !placedAny && sameIdx < 0:
+			// No step goes to the old copy's spot now (it was refused, or gets
+			// another name), so a run cut short may have left the copy aside.
+			if heldEarly, stuckErr = putBackHeld(recorded, oldAbs, *up.old); stuckErr != nil {
+				log.Printf("importer: putting the old copy back from %s: %v", heldEarly, stuckErr)
 			}
 		case placedAny && heldEarly == "" && sameIdx < 0:
 			to, err := recorded, error(nil)
@@ -444,7 +462,7 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 		// go, as Radarr does, and keep the movie wanted.
 		markGone(imp.Result)
 		slotTo, reason = mediafiles.SlotWanted, FilesGoneReason
-		if sl.FileID != nil {
+		if sl.FileID != nil && stuckErr == nil {
 			slotTo = mediafiles.SlotBetterWanted
 		}
 	}
@@ -454,7 +472,7 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 	if up.old != nil {
 		oldRel = up.old.RelativePath
 	}
-	newName, newFacts := "", map[string]any(nil)
+	newName, newGroup, newFacts := "", "", map[string]any(nil)
 	now := time.Now().UTC()
 	stuckRel := ""
 	err = im.Store.Write(ctx, func(tx *sql.Tx) error {
@@ -507,6 +525,8 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 			for k, value := range up.facts[step.SourceFile] {
 				f.MediaInfo[k] = value
 			}
+			mediafiles.RecordReleaseQuality(f.MediaInfo, name, p)
+			newName, newGroup = mediafiles.RecordedName(name, f.MediaInfo), p.Group.Value
 			if g := p.Group.Value; g != "" {
 				f.Group = &g
 			}
@@ -533,7 +553,7 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 		ge := false
 		if fileID > 0 {
 			var holdsAudio bool
-			ge, holdsAudio = mediafiles.ImportedFile(newName, newFacts, ver, ti, up.rules)
+			ge, holdsAudio = mediafiles.ImportedFile(newName, newGroup, newFacts, ver, ti, up.rules)
 			if _, err := tx.Exec("UPDATE slots SET file_id = ?, active_download_id = NULL, good_enough = ? WHERE id = ?", fileID, ge, sl.ID); err != nil {
 				return err
 			}

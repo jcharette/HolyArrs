@@ -25,6 +25,10 @@ type rig struct {
 func newRig(t *testing.T, grants map[string][]string) *rig {
 	b := newTestBroker(grants)
 	h := &Handlers{Reg: NewRegistry(b), ValidScope: func(s string) bool { return strings.Contains(s, ".") }}
+	h.Viewer = func(r *http.Request) func() (webserver.Caller, bool) {
+		who, ok := webserver.From(r.Context())
+		return func() (webserver.Caller, bool) { return who, ok }
+	}
 	alive := map[string]context.CancelFunc{}
 	ctxs := map[string]context.Context{}
 	h.Reg.Alive = func(p string) context.Context {

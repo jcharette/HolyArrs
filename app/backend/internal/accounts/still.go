@@ -25,6 +25,21 @@ func (a *Auth) WithSessionFamily(r *http.Request) *http.Request {
 	return r.WithContext(context.WithValue(r.Context(), familyKey{}, family))
 }
 
+// PageViewer remembers who opens a plugin page with r. A page's own files come
+// without a cookie (its frame is sandboxed), so each of them asks here whether
+// that person is still signed in and who they are now.
+func (a *Auth) PageViewer(r *http.Request) func() (webserver.Caller, bool) {
+	open := a.WithSessionFamily(r.Clone(context.WithoutCancel(r.Context())))
+	open.Body = http.NoBody
+	return func() (webserver.Caller, bool) {
+		who, ok := a.Still(open)
+		if !ok || who.MustTwoFactor || !routeScopeOK(who, "POST /api/v1/plugin-pages/{plugin}/{page}/open") {
+			return webserver.Caller{}, false
+		}
+		return who, true
+	}
+}
+
 // Still reads again who signed in the request r, without touching the
 // session. A long-lived stream (/live) asks it now and then, so a sign-out,
 // an ended session, a disabled account or changed rights reach a stream

@@ -33,6 +33,8 @@ const metadataTimeout = "stuck on metadata for "
 type crawlMark struct {
 	since time.Time
 	done  int64
+	// seen is when the rule last looked at the torrent.
+	seen time.Time
 }
 
 func (st settings) deadOn() bool  { return st.deadMetadata > 0 || st.crawlOn() }
@@ -78,6 +80,8 @@ func (m *Manager) deadRule(ctx context.Context) {
 			live[d.ID] = true
 			if d.StateReason != nil && *d.StateReason == StuckReason {
 				// The whole Downloader stopped: its connection, not this torrent.
+				// The speed window starts over once it moves again.
+				m.dropCrawlMark(d.ID)
 				continue
 			}
 			if reason := m.deadReason(st, d, j); reason != "" {
@@ -93,9 +97,10 @@ func (m *Manager) deadReason(st settings, d domain.Download, j Job) string {
 	now := m.now()
 	if stuckOnMetadata(j) {
 		m.dropCrawlMark(d.ID)
-		// From the last start or resume, as the stall timer: paused time never counts.
+		// From the last start or resume, as the stall timer: paused time never counts,
+		// nor a break (sleep, a restart) the next read still has to take off.
 		since := lastMoved(d)
-		if st.deadMetadata > 0 && now.Sub(since) >= st.deadMetadata {
+		if st.deadMetadata > 0 && now.Sub(since) >= st.deadMetadata && !m.clockBehind(d.DownloaderID, now) {
 			return metadataTimeout + hours(now.Sub(since))
 		}
 		return ""
@@ -113,9 +118,14 @@ func (m *Manager) deadReason(st settings, d domain.Download, j Job) string {
 	}
 	mk, ok := m.crawl[d.ID]
 	if !ok || done < mk.done {
-		m.crawl[d.ID] = crawlMark{now, done}
+		m.crawl[d.ID] = crawlMark{since: now, done: done, seen: now}
 		return ""
 	}
+	if pause := m.crawlPause(mk.seen, now); pause.on() {
+		mk.since = pause.shift(mk.since, now)
+	}
+	mk.seen = now
+	m.crawl[d.ID] = mk
 	took := now.Sub(mk.since)
 	if took < st.crawlHours {
 		return ""
@@ -124,8 +134,26 @@ func (m *Manager) deadReason(st settings, d domain.Download, j Job) string {
 		delete(m.crawl, d.ID)
 		return fmt.Sprintf("slower than %s KB/s for %s", trimFloat(st.crawlKBps), hours(took))
 	}
-	m.crawl[d.ID] = crawlMark{now, done}
+	m.crawl[d.ID] = crawlMark{since: now, done: done, seen: now}
 	return ""
+}
+
+// crawlPause says what a speed window skips since the rule last looked at its
+// torrent. A gap longer than three health checks means HolyArrs or the computer
+// was away (sleep, a clock jump), which says nothing about the torrent's speed.
+func (m *Manager) crawlPause(seen, now time.Time) stallPause {
+	if !m.ClockGuard {
+		return stallPause{}
+	}
+	span := now.Sub(seen)
+	if span < 0 {
+		// The clock went back: nothing between counts.
+		return stallPause{grace: restartGrace, restart: true}
+	}
+	if span > 3*m.healthEvery() {
+		return stallPause{span: span, grace: restartGrace}
+	}
+	return stallPause{}
 }
 
 // stuckOnMetadata reports a torrent that does not know its files yet.

@@ -36,6 +36,20 @@ func HeldPathsIn(ctx context.Context, db database.Querier, libraryFolderID int64
 	return out, err
 }
 
+// FileMissedAt is the File the Library expects on disk at rel in a Library
+// folder: a present one, or one a rescan marked missing, of a title still in
+// the Library, and no other present File fills its Slots.
+func FileMissedAt(ctx context.Context, db database.Lister, libraryFolderID int64, rel string) (File, bool, error) {
+	fs, err := database.Select[File](ctx, db, "files", `lower(relative_path) = lower(?) AND relative_path = ? AND state IN ('present', 'missing')
+		AND version_id IN (SELECT v.id FROM versions v JOIN titles t ON t.id = v.title_id WHERE v.library_folder_id = ? AND t.state != 'removed')
+		AND NOT EXISTS (SELECT 1 FROM json_each(files.slot_ids) j JOIN slots s ON s.id = j.value JOIN files o ON o.id = s.file_id
+			WHERE o.id != files.id AND o.state = 'present') ORDER BY id DESC LIMIT 1`, rel, rel, libraryFolderID)
+	if err != nil || len(fs) == 0 {
+		return File{}, false, err
+	}
+	return fs[0], true, nil
+}
+
 // MarkStuckHoldTx points an old copy that could not be put back at where it
 // waits in the holding folder, marked so the clean-up keeps it, and frees the
 // Slots that still named it (#1849).

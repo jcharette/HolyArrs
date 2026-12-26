@@ -268,8 +268,8 @@ func otherMovieID(ti mediafiles.Title, it Item) bool {
 	return !sameMovieID(ti, it) && (it.TMDb > 0 && tmdb > 0 || it.IMDb != "" && imdb != "")
 }
 
-// overGrabLimit reports whether the Source has already given its picks for the current window, and says why in plain words. Picks not yet sent to a downloader count too, so a burst cannot pass the limit.
-func (s *Searcher) overGrabLimit(ctx context.Context, src domain.Source, now time.Time) (bool, string) {
+// overGrabLimit reports whether the Source has already given its picks for the current window, and says why in plain words. Picks not yet sent to a downloader count too, and so do the picked ones this pass chose and has not saved yet.
+func (s *Searcher) overGrabLimit(ctx context.Context, src domain.Source, now time.Time, picked int) (bool, string) {
 	l := src.Limits
 	if l.GrabsPerWindow <= 0 {
 		return false, ""
@@ -282,6 +282,7 @@ func (s *Searcher) overGrabLimit(ctx context.Context, src domain.Source, now tim
 
 	since := database.FormatTime(now.Add(-window))
 	n, err := picksSince(ctx, s.Store.Read(), src.ID, since)
+	n += picked
 	if err != nil || n < l.GrabsPerWindow {
 		return false, ""
 	}
@@ -349,7 +350,7 @@ func (s *Searcher) pickWinner(ctx context.Context, all []found, vs []mediafiles.
 		if s.noDownloader(ctx, all[i].item.Protocol, &vs[i]) {
 			continue
 		}
-		over, why := s.overGrabLimit(ctx, all[i].src, now)
+		over, why := s.overGrabLimit(ctx, all[i].src, now, 0)
 		if over {
 			vs[i].Outcome = "passed_over"
 			vs[i].HoldUntil = nil

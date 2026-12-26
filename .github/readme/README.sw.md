@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Wafadhili"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.14: kasi zaidi kwa maktaba kubwa, sehemu nyingi zaidi za programu katika lugha yako.** Uchanganuzi upya, uletaji na Mipangilio huchukua muda mfupi zaidi, faili zinazotaja msimu kwa jina lake zinafika kwenye kipindi sahihi, na unaweza kubadilisha filamu, kipindi au msanii ambaye mada imelinganishwa naye. [Tazama mapya](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.15: faili zako zinabaki salama, na kuna lugha tano mpya.** Uhamishaji wa faili au ubadilishaji wake kwa nakala bora ukikatizwa katikati, hupotezi tena faili. Kanuni za "Hakijawahi kutazamwa" huhesabu siku kuanzia siku faili ilipofika, na programu sasa inapatikana pia kwa Kibelarusi, Kiayalandi, Kilasembagi, Kimalta na Kinorwe cha Nynorsk. [Tazama mapya](https://holyarrs.com/whats-new/)
 
 > Kila posta, trela na alama katika HolyArrs yako hutoka kwenye seva ninayoiendesha na kuilipia mwenyewe, ili ibaki bure kwa kila mtu. Kama HolyArrs imefanya usiku wako wa filamu kuwa bora kidogo, ufadhili unaweka taa zikiwaka kwa ajili yetu sote 💛
 >

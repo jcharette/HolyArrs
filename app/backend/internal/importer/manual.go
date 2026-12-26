@@ -626,11 +626,14 @@ func (im *Importer) recordByHand(ctx context.Context, r *ByHandResult, src, targ
 			word = info.AudioWord()
 		}
 		release += " [" + word + "]"
+	} else if r, _ := facts["resolution"].(string); r == "" || r == strconv.Itoa(p.Resolution.Value)+"p" {
+		// A file of another size than its name claims is judged by what it is.
+		mediafiles.RecordReleaseQuality(info, release, p)
 	}
 	var pr mediafiles.PickRules
 	ge := false
 	if database.Get(ctx, im.Store.Read(), "pick_rules", ver.PickRulesID, &pr) == nil {
-		ge, _ = mediafiles.ImportedFile(release, info, ver, ti, pr.Body)
+		ge, _ = mediafiles.ImportedFile(mediafiles.RecordedName(release, info), p.Group.Value, info, ver, ti, pr.Body)
 	}
 	state, why := mediafiles.SlotInLibrary, "imported by hand"
 	if !ge && mediafiles.SlotKept(sl, item.KeepUpToDate, ver.KeepUpToDate) {

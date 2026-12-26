@@ -211,7 +211,11 @@ func (s *Service) rescanFolder(ctx context.Context, lf mediafiles.LibraryFolder,
 	if err != nil {
 		return err
 	}
-	if why := unreachable(lf.Path, len(files)); why != "" {
+	why, err := folderAway(ctx, s.Store.Read(), lf, len(files))
+	if err != nil {
+		return err
+	}
+	if why != "" {
 		res.Unreachable++
 		s.Emit(ctx, &domain.Event{Actor: by, Kind: domain.EventFolderUnreachable,
 			Summary: "Library folder " + lf.Label + " cannot be reached (" + why + "); no file was marked missing",
@@ -231,9 +235,10 @@ func (s *Service) rescanFolder(ctx context.Context, lf mediafiles.LibraryFolder,
 		to string
 	}
 	var changes []change
-	present, gone := 0, 0
+	present, gone, seen := 0, 0, ""
 	var goneFiles []mediafiles.File
 	for _, f := range files {
+		s.lockFree("looking")
 		knownPaths[strings.ToLower(f.RelativePath)] = true
 		_, statErr := os.Stat(filepath.Join(lf.Path, filepath.FromSlash(f.RelativePath)))
 		if lf.Kind != "music" && f.Role == "main" && statErr == nil {
@@ -250,6 +255,8 @@ func (s *Service) rescanFolder(ctx context.Context, lf mediafiles.LibraryFolder,
 			present++
 		}
 		switch {
+		case f.State == "present" && statErr == nil:
+			seen = f.RelativePath
 		case f.State == "present" && errors.Is(statErr, os.ErrNotExist):
 			gone++
 			goneFiles = append(goneFiles, f)
@@ -258,13 +265,14 @@ func (s *Service) rescanFolder(ctx context.Context, lf mediafiles.LibraryFolder,
 			changes = append(changes, change{f, "present"})
 		}
 	}
+	s.lockFree("looked")
 	// A mount that dropped while leaving something in the folder, or a
 	// pool that lost a disk: every known file, or most of many, gone at
 	// once. None becomes missing; the person looks first. A file whose
 	// title folder now holds a video we do not know was renamed or
 	// replaced there: the disk is plainly mounted, so it does not
 	// count toward the guard.
-	if gone >= 2 {
+	if gone >= 2 || titleID != 0 && gone > 0 {
 		gone -= replacedInPlace(lf, goneFiles, knownPaths)
 	}
 	known := present
@@ -272,20 +280,21 @@ func (s *Service) rescanFolder(ctx context.Context, lf mediafiles.LibraryFolder,
 	// A rescan of one title sees only that title's files, so all of them
 	// gone may just be a delete. The drive is plainly there when another
 	// title's file in this Library folder is still on disk, or when there
-	// is no other title to check (the folder itself was not empty above).
-	if massGone && titleID != 0 {
+	// is no other title to check (the folder itself was not empty above). Most
+	// movies have one file, so one gone file is enough to look here.
+	if titleID != 0 && (massGone || gone > 0 && gone == known) {
 		if massGone, err = s.othersGone(ctx, lf, titleID); err != nil {
 			return err
 		}
 	}
-	if massGone {
+	if massGone = massGone || len(goneFiles) > 0 && droppedSince(lf.Path, seen); massGone {
 		res.Unreachable++
 		s.Emit(ctx, &domain.Event{Actor: by, Kind: domain.EventFolderUnreachable,
 			Summary: fmt.Sprintf("Library folder %s: %d of %d files are gone at once; is a drive or share not mounted? No file was marked missing", lf.Label, gone, known),
 			Data:    map[string]any{"library_folder_id": lf.ID, "path": lf.Path, "reason": "most files gone at once", "gone": gone, "known": known}})
 	}
 	for _, c := range changes {
-		if c.to == "missing" && massGone {
+		if c.to == "missing" && (massGone || !offDisk(lf.Path, c.f.RelativePath)) {
 			continue
 		}
 		if c.to == "missing" {

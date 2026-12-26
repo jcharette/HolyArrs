@@ -18,6 +18,7 @@ func TestWithOriginal(t *testing.T) {
 		{"english original adds nothing", map[string]TitleText{}, "en", "13 Minutes", "", "", "en"},
 		{"both portuguese", map[string]TitleText{}, "pt", "Cidade de Deus", "Cidade de Deus", "", "pt-br"},
 		{"norwegian nb", map[string]TitleText{}, "no", "Trolljegeren", "Trolljegeren", "", "nb"},
+		{"norwegian nn", map[string]TitleText{}, "no", "Trolljegeren", "Trolljegeren", "", "nn"},
 		{"empty original", map[string]TitleText{}, "de", "  ", "", "", "de"},
 		{"original kept as written", map[string]TitleText{}, "ml", "ദൃശ്യം", "ദൃശ്യം", "", "original"},
 		{"other language untouched", map[string]TitleText{}, "de", "Elser", "", "", "fr"},

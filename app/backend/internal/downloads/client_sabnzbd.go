@@ -251,6 +251,11 @@ func (s *Sabnzbd) Add(ctx context.Context, r AddRequest) (string, error) {
 			if why := s.refusal(ctx, name); why != "" {
 				err = fmt.Errorf("%w: %s", errSabNo, why)
 			}
+			// SABnzbd says the same no for a full disk, a script or a duplicate it
+			// discards, so it is final only for an NZB that is broken here too.
+			if broken, _ := checkNZB(r.File); broken != "" {
+				return "", releaseRefused{err.Error()}
+			}
 		}
 	} else {
 		q.Set("name", r.URL)

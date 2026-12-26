@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.14: lebih pantas dengan pustaka besar, lebih banyak bahagian aplikasi dalam bahasa anda.** Imbasan semula, import dan Tetapan mengambil masa yang jauh lebih singkat, fail yang menamakan musim dengan namanya masuk ke episod yang betul, dan anda boleh menukar filem, siri atau artis yang dipadankan dengan sesuatu tajuk. [Lihat perkara baharu](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.15: fail anda kekal selamat, dan ada lima bahasa baharu.** Jika pemindahan fail atau penggantian dengan salinan yang lebih baik terhenti separuh jalan, anda tidak lagi kehilangan fail. Peraturan "Tidak pernah ditonton" mengira hari dari tarikh fail tiba, dan aplikasi kini juga tersedia dalam bahasa Belarus, Ireland, Luxembourg, Malta dan Norway Nynorsk. [Lihat perkara baharu](https://holyarrs.com/whats-new/)
 
 > Setiap poster, treler dan skor dalam HolyArrs anda datang daripada pelayan yang saya jalankan dan bayar sendiri, supaya ia kekal percuma untuk semua orang. Jika HolyArrs menjadikan malam menonton filem anda sedikit lebih baik, seorang penaja membantu menghidupkan lampu untuk kita semua 💛
 >

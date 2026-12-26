@@ -89,6 +89,7 @@ type Auth struct {
 	skipLocal       atomic.Bool
 	setupCardHidden atomic.Bool // the owner hid the Finish setup card; never saved, so a restart shows it again
 	localNets       atomic.Pointer[localNets]
+	sharedLogged    atomic.Bool  // the shared-address line is logged once
 	localPerson     atomic.Int64 // who local visitors become; 0 is the owner (local_person.go)
 	dummy           string
 	hosts           map[string]bool          // localhost and names from Options and the environment; fixed

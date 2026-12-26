@@ -194,10 +194,11 @@ type getter struct {
 	ttl     time.Duration
 	agent   string // User-Agent, when set
 
-	mu    sync.Mutex
-	last  time.Time
-	cache map[string]cached
-	swept time.Time // when expired answers were last dropped
+	mu     sync.Mutex
+	last   time.Time
+	people turns // requests waiting for a slot
+	cache  map[string]cached
+	swept  time.Time // when expired answers were last dropped
 }
 
 // put keeps an answer (g.mu held). Expired answers are dropped at most once a
@@ -223,19 +224,12 @@ func (g *getter) wait(ctx context.Context) error {
 	if gap <= 0 {
 		gap = 250 * time.Millisecond
 	}
-	g.mu.Lock()
-	next := g.last.Add(gap)
-	if now := time.Now(); next.Before(now) {
-		next = now
-	}
-	g.last = next
-	g.mu.Unlock()
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-time.After(time.Until(next)):
-		return nil
-	}
+	return g.people.wait(ctx, func() (d time.Duration) {
+		g.mu.Lock()
+		defer g.mu.Unlock()
+		g.last, d = slot(g.last, gap)
+		return d
+	})
 }
 
 // errStatus carries a status code the caller maps to its own error.

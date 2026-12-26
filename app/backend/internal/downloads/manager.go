@@ -108,7 +108,8 @@ type Manager struct {
 	Sync SyncSource
 	// ClockGuard pauses a download's stall clock while its Downloader is down, for
 	// a grace after it comes back or HolyArrs starts, and across a gap between
-	// reads (sleep, a clock jump). Tests that jump the clock leave it off.
+	// reads (sleep, a clock jump). The speed window of the crawling torrent rule
+	// skips such a gap too. Tests that jump the clock leave it off.
 	ClockGuard bool
 
 	mu               sync.Mutex

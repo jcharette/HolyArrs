@@ -596,7 +596,7 @@ func serve(ctx context.Context, c config, o runOpts) error {
 		if n > 0 {
 			log.Printf("stranded show downloads: queued %d imports again", n)
 		}
-		return err
+		return errors.Join(err, im.SweepCutOff(ctx))
 	}})
 	optional(jobs.Loop{Name: "watch_folders", Label: "Watched folders", Every: importer.WatchEvery, Deadline: time.Hour, Run: im.WatchPass})
 	optional(jobs.Loop{Name: "gates", Label: "Release gates", Every: time.Minute, Run: lib.GatesPass})

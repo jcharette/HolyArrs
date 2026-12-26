@@ -344,6 +344,7 @@ func TestNameSearchesByTitle(t *testing.T) {
 		{nil, true, maxNameSearches}, {ptr(""), false, maxAutoNameSearches},
 		{ptr("es"), true, 1}, {ptr("es"), false, maxAutoNameSearches},
 		{ptr("ko"), true, maxNameSearches}, {ptr("ru"), true, maxNameSearches},
+		{ptr("ky"), true, maxNameSearches}, {ptr("tg"), true, maxNameSearches},
 	} {
 		if got := nameSearches(mediafiles.Title{OriginalLanguage: c.language}, c.hand); got != c.want {
 			t.Fatalf("language %v hand %v: got %d want %d", c.language, c.hand, got, c.want)

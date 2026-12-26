@@ -67,7 +67,7 @@ Each track also has its own buttons. **Add to Turned down** on a track covers th
 
 **Symptom:** no track was placed and the album waits on **Needs a decision**.
 **Cause:** the disk was too full for the whole album.
-**Fix:** free space, then press **Search again**, or let the download import again.
+**Fix:** free space. HolyArrs looks at the disk every few minutes and imports the album on its own once it fits. To get another release instead, press **Search again**.
 
 **Symptom:** a track stays missing after the album came in.
 **Cause:** the file name and tags did not point to one track, or the number is not on the chosen pressing.

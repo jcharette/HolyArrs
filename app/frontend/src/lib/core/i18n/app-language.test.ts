@@ -14,6 +14,15 @@ describe('appLanguage', () => {
 		expect(appLanguage()).toBe('de');
 	});
 
+	it('is the browser language shown instead last time, as long as the browser still asks for it', () => {
+		const kept = (code: string) => vi.stubGlobal('localStorage', { getItem: (k: string) => (k === 'holyarrs-lang-stand-in' ? code : null), setItem() {}, removeItem() {} });
+		vi.stubGlobal('navigator', { languages: ['be-BY', 'ru', 'en'], language: 'be-BY' });
+		kept('ru');
+		expect(appLanguage()).toBe('ru');
+		kept('pl');
+		expect(appLanguage()).toBe('be');
+	});
+
 	it('is the language picked last, while its words still load', () => {
 		vi.stubGlobal('navigator', { languages: ['de-DE'], language: 'de-DE' });
 		vi.stubGlobal('localStorage', storage(null));

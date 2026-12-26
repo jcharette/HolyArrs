@@ -34,6 +34,31 @@ func (s *Service) withRescanLocks(ctx context.Context, fn func() error) error {
 	return fn()
 }
 
+// folderAway is unreachable, plus the rule imports use: a folder with nothing
+// but HolyArrs's own folders left in it, while the Library knows files there,
+// is a share that is not mounted.
+func folderAway(ctx context.Context, db database.Querier, lf mediafiles.LibraryFolder, known int) (string, error) {
+	if why := unreachable(lf.Path, known); why != "" || known == 0 {
+		return why, nil
+	}
+	err := importer.FolderThere(ctx, db, lf)
+	var away *importer.NotThereError
+	if errors.As(err, &away) {
+		return away.Reason, nil
+	}
+	return "", err
+}
+
+// offDisk says a recorded file is certainly not on disk.
+func offDisk(root, rel string) bool {
+	_, err := os.Stat(filepath.Join(root, filepath.FromSlash(rel)))
+	return errors.Is(err, os.ErrNotExist)
+}
+
+// droppedSince says a file this rescan saw on disk is gone now: the share
+// dropped while the rescan was looking, so what it found gone proves nothing.
+func droppedSince(root, seen string) bool { return seen != "" && offDisk(root, seen) }
+
 // lockFree marks a point where a rescan holds no lock; tests change things there.
 func (s *Service) lockFree(stage string) {
 	if s.rescanPaused != nil {
@@ -112,7 +137,11 @@ func (s *Service) rescanFolderChunked(ctx context.Context, id int64, res *Rescan
 	res.Folders++
 
 	// Phase 2: unlocked disk reachability, stat, and header inspection.
-	if why := unreachable(lf.Path, len(files)); why != "" {
+	why, err := folderAway(ctx, s.Store.Read(), lf, len(files))
+	if err != nil {
+		return err
+	}
+	if why != "" {
 		res.Unreachable++
 		s.Emit(ctx, &domain.Event{Actor: by, Kind: domain.EventFolderUnreachable,
 			Summary: "Library folder " + lf.Label + " cannot be reached (" + why + "); no file was marked missing",
@@ -142,9 +171,10 @@ func (s *Service) rescanFolderChunked(ctx context.Context, id int64, res *Rescan
 	hasUnlinkedFound := map[int64]bool{}
 	var changes []fileChange
 	var inspected []fileInspect
-	present := 0
+	present, seen := 0, ""
 
 	for _, f := range files {
+		s.lockFree("looking")
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -175,6 +205,8 @@ func (s *Service) rescanFolderChunked(ctx context.Context, id int64, res *Rescan
 			present++
 		}
 		switch {
+		case f.State == "present" && statErr == nil:
+			seen = f.RelativePath
 		case f.State == "present" && errors.Is(statErr, os.ErrNotExist):
 			changes = append(changes, fileChange{f, "missing"})
 		case f.State == "missing" && statErr == nil:
@@ -182,6 +214,7 @@ func (s *Service) rescanFolderChunked(ctx context.Context, id int64, res *Rescan
 		}
 	}
 
+	s.lockFree("looked")
 	// The mass-gone guard is decided here, without the lock, from what was
 	// just seen: re-checking can only lower the count, so a folder judged
 	// safe stays safe, and a dropped share is never stat'ed under the lock.
@@ -195,7 +228,7 @@ func (s *Service) rescanFolderChunked(ctx context.Context, id int64, res *Rescan
 	if gone >= 2 {
 		gone -= replacedInPlace(lf, goneFiles, knownPaths)
 	}
-	if (gone >= 2 && gone == present) || (gone >= massGoneMin && gone*2 > present) {
+	if mostlyGone(gone, present) || len(goneFiles) > 0 && droppedSince(lf.Path, seen) {
 		res.Unreachable++
 		s.Emit(ctx, &domain.Event{Actor: by, Kind: domain.EventFolderUnreachable,
 			Summary: fmt.Sprintf("Library folder %s: %d of %d files are gone at once; is a drive or share not mounted? No file was marked missing", lf.Label, gone, present),

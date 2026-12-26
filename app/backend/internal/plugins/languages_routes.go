@@ -62,12 +62,6 @@ func (h *LanguageHandlers) setupInstall(w http.ResponseWriter, r *http.Request) 
 		}
 		return
 	}
-	// Already installed for this version: answer without fetching, so the
-	// open setup route can't be used to make the server fetch again and again.
-	if h.Languages != nil && h.Languages.Current(r.PathValue("code")) {
-		webserver.WriteJSON(w, http.StatusOK, map[string]any{"languages": h.Languages.List()})
-		return
-	}
 	h.install(w, r)
 }
 
@@ -89,6 +83,11 @@ func (h *LanguageHandlers) list(w http.ResponseWriter, r *http.Request) {
 
 func (h *LanguageHandlers) install(w http.ResponseWriter, r *http.Request) {
 	if !h.ready(w) {
+		return
+	}
+	// Already installed for this version: nothing to fetch.
+	if h.Languages.Current(r.PathValue("code")) {
+		webserver.WriteJSON(w, http.StatusOK, map[string]any{"languages": h.Languages.List()})
 		return
 	}
 	// The download goes on when the page is closed; the page asks again.

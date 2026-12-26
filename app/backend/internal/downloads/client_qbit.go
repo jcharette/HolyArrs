@@ -253,7 +253,7 @@ func (q *Qbittorrent) Add(ctx context.Context, r AddRequest) (string, error) {
 		}
 		_, _ = w.Write(r.File)
 		_ = mw.Close()
-		code, b, err = q.callRaw(ctx, "torrents/add", mw.FormDataContentType(), body.Bytes(), http.StatusConflict)
+		code, b, err = q.callRaw(ctx, "torrents/add", mw.FormDataContentType(), body.Bytes(), http.StatusConflict, http.StatusUnsupportedMediaType)
 	} else {
 		f := url.Values{"urls": {r.URL}}
 		if r.Category != "" {
@@ -282,9 +282,11 @@ func (q *Qbittorrent) Add(ctx context.Context, r AddRequest) (string, error) {
 	if err == nil && (code == http.StatusConflict || strings.TrimSpace(string(b)) == "Fails.") {
 		return q.addRefused(ctx, hash, r)
 	}
+	if err == nil && code == http.StatusUnsupportedMediaType {
+		return "", releaseRefused{"qbittorrent refused the torrent"}
+	}
 	if err != nil {
-		// A 4xx answer (400 bad arguments, 415 unreadable torrent file) is a clear no.
-		// 408 and 429 are not: the client may still take the torrent.
+		// A 4xx answer (400 bad arguments) is a clear no; after a 408 or 429 the client may still take the torrent.
 		refused := code >= 400 && code < 500 && code != http.StatusRequestTimeout && code != http.StatusTooManyRequests
 		// A failed connect never reached qBittorrent, so another Downloader can take over.
 		var op *net.OpError

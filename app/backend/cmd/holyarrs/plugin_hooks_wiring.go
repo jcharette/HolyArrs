@@ -213,6 +213,7 @@ func (a *handlers) pluginHookRoutes(m *http.ServeMux) {
 		h.HostOK = a.s.Plugins.LinkHostOK // widget rows may link to the websites the owner approved
 	}
 	if a.s.Auth != nil {
+		h.Viewer = a.s.Auth.PageViewer
 		h.Users = func(ctx context.Context) ([]hooks.User, error) {
 			ps, err := a.s.Auth.PeopleNames(ctx)
 			out := make([]hooks.User, 0, len(ps))

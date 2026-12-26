@@ -9,7 +9,7 @@
 	import LoadError from '../ui/LoadError.svelte';
 	import { SkSettings } from '../ui/sk/index.ts';
 	import { api } from '../core/api.ts';
-	import { t } from '../core/i18n/i18n.svelte.ts';
+	import { appLocale, t } from '../core/i18n/i18n.svelte.ts';
 	import { serverWords } from '../core/i18n/server-words.ts';
 	import { to } from '../core/paths.ts';
 	import { plainMessage } from '../core/settings.ts';
@@ -41,7 +41,7 @@
 	const nowWord = (n: Now) => t(`sources.sites.now.${n}`);
 	const accessOf = (s: (typeof sites)[number]) => (s.key ? 'private' : 'open');
 	const langsOf = (id: string) => facts[id]?.languages ?? ['en'];
-	const langName = (c: string) => { try { return new Intl.DisplayNames([document.documentElement.lang || 'en'], { type: 'language' }).of(c) ?? c.toUpperCase(); } catch { return c.toUpperCase(); } };
+	const langName = (c: string) => { try { return new Intl.DisplayNames([appLocale() ?? 'en'], { type: 'language' }).of(c) ?? c.toUpperCase(); } catch { return c.toUpperCase(); } };
 	const has = (s: (typeof sites)[number], k: string) => (s.kinds as readonly string[]).includes(k);
 	// Click a heading to sort by it, again to turn the order round; the Sort menu's Name and first order still work.
 	let sortBy = $state('name');

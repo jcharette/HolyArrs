@@ -22,7 +22,8 @@ import (
 // limit for one credential (480 a minute, a burst of 300):
 //
 //   - every request takes a token from one bucket (gateRate a second, a
-//     burst of gateBurst); a person's request waits for one;
+//     burst of gateBurst); a person's request waits for one, and people
+//     who wait take turns;
 //   - background requests (marked Ahead: warmers, fetch-ahead, preloads,
 //     refreshers, repairs) also take one from their own small bucket
 //     (gateAheadRate a second) and only while gateReserve tokens stay for
@@ -43,6 +44,7 @@ type Gate struct {
 	aheadUntil time.Time
 	personHold time.Time
 	started    bool
+	people     turns
 	// titleFails are the times of recent one-title 503s (oneTitleFailure).
 	titleFails []time.Time
 
@@ -132,40 +134,47 @@ func (g *Gate) refill(now time.Time) {
 	g.ahead = min(gateAheadBurst, g.ahead+dt*gateAheadRate)
 }
 
+// personDue takes a token for a person's request and answers 0, or says how
+// long until there is one.
+func (g *Gate) personDue() time.Duration {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	now := g.now()
+	g.refill(now)
+	switch {
+	case now.Before(g.personHold):
+		return max(g.personHold.Sub(now), 10*time.Millisecond)
+	case g.tokens < 1:
+		return max(time.Duration((1-g.tokens)/gateRate*float64(time.Second)), 10*time.Millisecond)
+	}
+	g.tokens--
+	return 0
+}
+
 // take waits for this request's turn. held answers a background request
 // while the server asked us to wait: it is not sent.
 func (g *Gate) take(ctx context.Context, ahead bool) (held time.Duration, err error) {
+	if !ahead {
+		return 0, g.people.wait(ctx, g.personDue)
+	}
 	for {
 		g.mu.Lock()
 		now := g.now()
 		g.refill(now)
-		var wait time.Duration
-		switch {
-		case ahead && now.Before(g.aheadUntil):
+		if now.Before(g.aheadUntil) {
 			d := g.aheadUntil.Sub(now)
 			g.mu.Unlock()
 			return d, nil
-		case !ahead && now.Before(g.personHold):
-			wait = g.personHold.Sub(now)
-		case ahead:
-			if g.tokens >= gateReserve+1 && g.ahead >= 1 {
-				g.tokens--
-				g.ahead--
-				g.mu.Unlock()
-				return 0, nil
-			}
-			need := max((gateReserve+1-g.tokens)/gateRate, (1-g.ahead)/gateAheadRate)
-			wait = time.Duration(need * float64(time.Second))
-		default:
-			if g.tokens >= 1 {
-				g.tokens--
-				g.mu.Unlock()
-				return 0, nil
-			}
-			wait = time.Duration((1 - g.tokens) / gateRate * float64(time.Second))
 		}
+		if g.tokens >= gateReserve+1 && g.ahead >= 1 {
+			g.tokens--
+			g.ahead--
+			g.mu.Unlock()
+			return 0, nil
+		}
+		need := max((gateReserve+1-g.tokens)/gateRate, (1-g.ahead)/gateAheadRate)
 		g.mu.Unlock()
-		wait = max(wait, 10*time.Millisecond)
+		wait := max(time.Duration(need*float64(time.Second)), 10*time.Millisecond)
 		t := time.NewTimer(wait)
 		select {
 		case <-ctx.Done():

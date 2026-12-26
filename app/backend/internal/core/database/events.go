@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"log"
 	"strings"
 	"sync/atomic"
@@ -128,6 +129,16 @@ func (s *Store) AddEvent(ctx context.Context, e *Event) error {
 func (s *Store) RecentEvents(ctx context.Context, limit int) ([]Event, error) {
 	es, _, err := s.Events(ctx, EventFilter{Limit: limit})
 	return es, err
+}
+
+// LastDownloadEvent returns the data of the newest Event of kind that names a
+// download, as it is stored, or "" when there is none.
+func (s *Store) LastDownloadEvent(ctx context.Context, downloadID int64, kind string) (data string, err error) {
+	err = s.readEv.QueryRowContext(ctx, "SELECT data FROM events WHERE download_id = ? AND kind = ? ORDER BY id DESC LIMIT 1", downloadID, kind).Scan(&data)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return data, err
 }
 
 // TitleEventsOfKinds lists the Events of these kinds that name a Title,

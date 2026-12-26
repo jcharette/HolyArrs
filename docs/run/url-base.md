@@ -132,6 +132,7 @@ More fixes: [Troubleshooting](../../help/troubleshooting/).
 
 ## Related
 
+- [Reverse proxy on the internet](reverse-proxy.md)
 - [Install](../../start/install/)
 - [Sign-in](../../users/sign-in/)
 - [Environment variables](../../reference/env-vars/)

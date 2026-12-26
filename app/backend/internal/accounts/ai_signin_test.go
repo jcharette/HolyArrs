@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -376,7 +377,9 @@ func TestAIAppSignsInWithAMetadataDocument(t *testing.T) {
 	c := client(t)
 	csrf := setupOwner(t, f, c)
 	var docURL string
+	var fetched atomic.Int32
 	docs := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fetched.Add(1)
 		switch r.URL.Path {
 		case "/client.json":
 			_, _ = w.Write([]byte(`{"client_id":"` + docURL + `","client_name":"Claude","redirect_uris":["https://claude.ai/api/mcp/auth_callback"],"token_endpoint_auth_method":"none"}`))
@@ -397,6 +400,13 @@ func TestAIAppSignsInWithAMetadataDocument(t *testing.T) {
 	h := sha256.Sum256([]byte("a-verifier-that-is-long-enough-for-pkce-0123456789"))
 	q := url.Values{"response_type": {"code"}, "client_id": {docURL}, "redirect_uri": {"https://claude.ai/api/mcp/auth_callback"},
 		"code_challenge": {base64.RawURLEncoding.EncodeToString(h[:])}, "code_challenge_method": {"S256"}, "state": {"s"}}
+	// Signed out: on to the sign-in page, which leads back to the request, and
+	// nothing is fetched yet.
+	bare := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	resp0, _ := call(t, bare, "GET", f.srv.URL+"/oauth/authorize?"+q.Encode(), "", nil)
+	if want := "/login?next=" + url.QueryEscape("/ai?"+q.Encode()); resp0.StatusCode != 302 || resp0.Header.Get("Location") != want || fetched.Load() != 0 {
+		t.Fatalf("signed out: %d %q, %d fetches", resp0.StatusCode, resp0.Header.Get("Location"), fetched.Load())
+	}
 	_, body = call(t, c, "GET", f.srv.URL+"/api/v1/auth/ai-connect?"+q.Encode(), "", nil)
 	if !strings.Contains(body, `"client_name":"Claude"`) || !strings.Contains(body, `"returns_to":"claude.ai"`) {
 		t.Fatalf("info: %s", body)
@@ -436,5 +446,15 @@ func TestAIMetadataDocumentsOnlyFromPublicAddresses(t *testing.T) {
 		if _, ok := c.client(context.Background(), id); ok {
 			t.Errorf("%s accepted", id)
 		}
+	}
+}
+
+// A page closed while its app is looked up does not mark the app as bad.
+func TestAIMetadataLookupCutOffIsNotKept(t *testing.T) {
+	var c aiCIMD
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, ok := c.client(ctx, "https://app.invalid/client.json"); ok || len(c.m) != 0 {
+		t.Fatalf("kept %d answers", len(c.m))
 	}
 }

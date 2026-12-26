@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { browserLocale, lang, langPack, readPack, setLang } from './i18n.svelte.ts';
+import { appLocale, browserLocale, lang, langPack, LOCALES, readPack, setLang, tn } from './i18n.svelte.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const src = join(here, '..', '..', '..');
@@ -43,6 +43,59 @@ describe('message keys', () => {
 	});
 });
 
+// English has only the forms for 1 and for every other number of most counted lines; Russian, Irish or Maltese ask for more.
+describe('tn', () => {
+	const bases = [...new Set(sources.flatMap(({ text }) => [...text.matchAll(/\btn\('([\w.-]+)'/g)].map((m) => m[1])))];
+	afterEach(() => {
+		lang.value = 'en';
+	});
+
+	it('never shows a key instead of words, for any number in any language', () => {
+		expect(bases.length).toBeGreaterThan(5);
+		const raw: string[] = [];
+		for (const { code } of LOCALES) {
+			lang.value = code;
+			for (const base of bases) for (const n of [0, 1, 2, 3, 5, 11, 21, 100]) if (tn(base, n).includes(base)) raw.push(`${code} ${n}: ${tn(base, n)}`);
+		}
+		expect(raw).toEqual([]);
+	});
+
+	it('still uses the form a line has for the number', () => {
+		lang.value = 'ru';
+		expect(tn('mediafiles.unit.file', 1)).toBe('1 file');
+		expect(tn('mediafiles.unit.file', 3)).toBe('3 files');
+		expect(tn('mediafiles.unit.file', 21)).toBe('21 file'); // Russian counts 21 as "one"; its own line fits that
+	});
+});
+
+describe('appLocale', () => {
+	afterEach(() => {
+		lang.value = 'en';
+		vi.restoreAllMocks();
+	});
+
+	it('uses the closest language for dates when the browser lacks nn or lb, as Chrome does', () => {
+		lang.value = 'nn';
+		expect(appLocale()).toBe('nn');
+		vi.spyOn(Intl.DateTimeFormat, 'supportedLocalesOf').mockImplementation((l) => [l].flat().map(String).filter((x) => /^(en|de|nb)/.test(x)));
+		expect(appLocale()).toBe('nb');
+		lang.value = 'lb';
+		expect(appLocale()).toBe('de');
+		lang.value = 'ga';
+		expect(appLocale()).toBe('ga');
+	});
+
+	it('shows English dates when the browser knows neither the language nor the device language', () => {
+		vi.spyOn(Intl.DateTimeFormat, 'supportedLocalesOf').mockReturnValue([]);
+		lang.value = 'ga';
+		expect(appLocale()).toBe('en-GB');
+		lang.value = 'lb';
+		expect(appLocale()).toBe('de');
+		lang.value = 'tg';
+		expect(appLocale()).toBe('ru');
+	});
+});
+
 describe('browserLocale', () => {
 	it('maps browser languages to the closest one the app has', () => {
 		expect(browserLocale(['pt-PT'])).toBe('pt-pt');
@@ -61,7 +114,8 @@ describe('browserLocale', () => {
 		expect(browserLocale(['zh-CN'])).toBe('zh-cn');
 		expect(browserLocale(['zh'])).toBe('zh-cn');
 		expect(browserLocale(['no'])).toBe('nb');
-		expect(browserLocale(['nn-NO'])).toBe('nb');
+		expect(browserLocale(['nn-NO'])).toBe('nn');
+		expect(browserLocale(['nn'])).toBe('nn');
 		expect(browserLocale(['nb-NO'])).toBe('nb');
 		expect(browserLocale(['he-IL'])).toBe('he');
 		expect(browserLocale(['iw'])).toBe('he');
@@ -78,6 +132,21 @@ describe('browserLocale', () => {
 		expect(browserLocale(['hr-BA'])).toBe('hr');
 		expect(browserLocale(['sr-Latn-BA'])).toBe('sr');
 		expect(browserLocale(['sh'])).toBe('sr');
+		expect(browserLocale(['be-BY'])).toBe('be');
+		expect(browserLocale(['ga-IE'])).toBe('ga');
+		expect(browserLocale(['lb-LU'])).toBe('lb');
+		expect(browserLocale(['mt-MT'])).toBe('mt');
+		expect(browserLocale(['eo'])).toBe('eo');
+		expect(browserLocale(['ku-TR'])).toBe('ku');
+		expect(browserLocale(['ku-Latn-TR'])).toBe('ku');
+		expect(browserLocale(['kmr'])).toBe('ku');
+		expect(browserLocale(['ku-Arab-IQ', 'ar'])).toBe('ar');
+		expect(browserLocale(['ku-IQ', 'ar'])).toBe('ar');
+		expect(browserLocale(['ku-IR', 'fa'])).toBe('fa');
+		expect(browserLocale(['ckb-IQ'])).toBe('en');
+		expect(browserLocale(['ky-KG'])).toBe('ky');
+		expect(browserLocale(['lo-LA'])).toBe('lo');
+		expect(browserLocale(['tg-Cyrl-TJ', 'ru'])).toBe('tg');
 		expect(browserLocale(['xx'])).toBe('en');
 		expect(browserLocale(['xx', 'de-AT'])).toBe('de');
 	});

@@ -51,6 +51,11 @@ type Handlers struct {
 	// answers 503.
 	Notify func(ctx context.Context, plugin, subject, text string) error
 
+	// Viewer remembers who opens a page with r, and answers for each file the
+	// page loads who they are now; false once they are no longer signed in. nil
+	// opens no page.
+	Viewer func(r *http.Request) func() (webserver.Caller, bool)
+
 	pageToks *streams
 	// Access is who the owner let open a page besides themselves.
 	Access func(plugin, page string) (who string, kids bool)
@@ -287,8 +292,12 @@ func (h *Handlers) stream(w http.ResponseWriter, r *http.Request) {
 // short-lived and names one file by id; every request checks again that the
 // plugin still holds media.stream and the file is still in its folders.
 func (h *Handlers) streamFile(w http.ResponseWriter, r *http.Request) {
-	pl, ref, ok := h.Reg.streams.open(r.PathValue("token"))
-	fid, _ := strconv.ParseInt(ref, 10, 64)
+	at, ok := h.Reg.streams.open(r.PathValue("token"))
+	pl := at.plugin
+	fid, _ := strconv.ParseInt(at.ref, 10, 64)
+	if who, _ := webserver.From(r.Context()); at.person != 0 && at.person != who.UserID {
+		ok = false
+	}
 	if !ok || fid <= 0 || h.StreamFile == nil || !h.Reg.granted(pl, "media.stream") || !mediaFetch(r) || !streamViewer(r) {
 		webserver.Fail(w, http.StatusNotFound, "this link has ended")
 		return

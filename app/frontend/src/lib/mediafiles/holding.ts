@@ -26,6 +26,8 @@ export interface RestoreResult {
 	taken?: boolean;
 	/** The file there is a tracked copy that can trade places with it. */
 	can_swap?: boolean;
+	/** HolyArrs had deleted it on its own; its title has Keep now, so no clean-up rule picks it again. */
+	kept?: boolean;
 }
 
 /** What to do when the place is taken: swap sends the copy there to Recently deleted, both restores it beside it. */

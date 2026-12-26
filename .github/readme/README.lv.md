@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.14: ātrāks ar lielām bibliotēkām, vairāk lietotnes tavā valodā.** Atkārtota skenēšana, importēšana un Iestatījumi prasa daudz mazāk laika, faili, kas sezonu nosauc tās vārdā, nonāk pie pareizās epizodes, un vari mainīt, ar kuru filmu, seriālu vai izpildītāju nosaukums ir sasaistīts. [Skaties, kas jauns](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.15: tavi faili paliek drošībā, un piecas jaunas valodas.** Ja pārvietošana vai aizstāšana ar labāku kopiju pārtrūkst pusceļā, tu vairs nezaudē failu. Noteikumi „Nekad nav skatīts” skaita no dienas, kad fails nonāca bibliotēkā, un lietotne tagad runā arī baltkrievu, īru, luksemburgiešu, maltiešu un jaunnorvēģu valodā. [Skaties, kas jauns](https://holyarrs.com/whats-new/)
 
 > Katrs plakāts, treileris un vērtējums tavā HolyArrs nāk no servera, ko es pats uzturu un apmaksāju, lai tas paliktu bezmaksas visiem. Ja HolyArrs ir padarījis filmu vakaru mazliet labāku, sponsors palīdz mums visiem uzturēt gaismu 💛
 >

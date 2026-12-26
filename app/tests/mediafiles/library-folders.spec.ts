@@ -200,4 +200,21 @@ test('Look again for an episode file marked missing before the setting was chang
 	expect(await slot(1)).toBe(start);
 	const rules = await call('PUT', '/settings/files', { look_again_deleted_episodes: false });
 	expect(rules.status(), await rules.text()).toBe(200);
+
+	// The other files go too, as when the drive is away, and are marked missing: removing the show still asks about the drive first.
+	for (const n of [1, 3]) rmSync(join(shelf, name, file(n)));
+	const again = page.getByRole('button', { name: 'Check again' });
+	await expect(async () => {
+		await again.click();
+		await expect(page.getByTestId('disk-fix-gone')).toBeVisible({ timeout: 2_000 });
+	}).toPass();
+	await page.getByTestId('disk-fix-gone').click();
+	await page.getByRole('dialog').filter({ hasText: 'Most files HolyArrs knows in this folder are gone at once.' }).last().getByRole('button', { name: 'Mark as missing' }).last().click();
+	await expect(page.getByTestId('disk-gone')).toHaveCount(0);
+	await page.getByTestId('disk-titles').getByRole('checkbox').check();
+	await page.getByTestId('disk-remove').click();
+	const remove = page.getByRole('dialog').filter({ hasText: 'Remove the ticked titles from the Library (1)?' }).last();
+	await expect(remove).toContainText('If a drive or share is not mounted, mount it first.');
+	await remove.getByRole('button', { name: 'Remove from Library' }).last().click();
+	await expect(page.getByTestId('disk-titles')).toHaveCount(0);
 });

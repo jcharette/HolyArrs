@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -29,6 +30,10 @@ const KindCleanHolding = "clean_holding"
 // ErrAlreadyRemoved says the movie or show was already deleted.
 var ErrAlreadyRemoved = errors.New("this was already deleted from the Library")
 
+// ErrOtherFolder says a delete for one Library folder found a copy in another
+// one, which may have come while it waited for its turn.
+var ErrOtherFolder = errors.New("it also has a copy in another Library folder; nothing was deleted")
+
 var ErrProtectedCopy = errors.New("a protected copy is retained; the whole title stays in the Library")
 
 // RemoveChoice is what a delete does besides taking the movie out of the
@@ -40,6 +45,9 @@ type RemoveChoice struct {
 	AcknowledgeProtection bool `json:"acknowledge_protection"`
 	// Leftover lets a found file with a leftover reason go (RemoveLeftover).
 	Leftover bool `json:"-"`
+	// OnlyFolder refuses the delete when it would take a file from any other
+	// Library folder (a clean-up rule for one folder).
+	OnlyFolder *int64 `json:"-"`
 }
 
 // RemoveFile is one File in a delete. Paths are relative to the Library
@@ -106,6 +114,11 @@ type RemovePlan struct {
 
 // ItemIDs are the episode or track Items a partial removal ends.
 func (p RemovePlan) ItemIDs() []int64 { return p.itemIDs }
+
+// otherFolder says the plan takes a file its choice does not allow.
+func (p RemovePlan) otherFolder(c RemoveChoice) bool {
+	return c.OnlyFolder != nil && slices.ContainsFunc(p.Held, func(f RemoveFile) bool { return f.LibraryFolderID != *c.OnlyFolder })
+}
 
 // planRemove works out a delete. Nothing changes.
 func planRemove(ctx context.Context, db Reader, titleID int64, c RemoveChoice, now time.Time) (RemovePlan, mediafiles.Title, error) {
@@ -248,6 +261,9 @@ func (s *Service) RemoveLocked(ctx context.Context, titleID int64, c RemoveChoic
 	}
 	if p.Skipped {
 		return p, ErrProtectedCopy
+	}
+	if p.otherFolder(c) {
+		return p, ErrOtherFolder
 	}
 	if err := s.holdFiles(ctx, &p, t.ID, by); err != nil {
 		return p, err
@@ -568,6 +584,10 @@ func (s *Service) CleanHolding(ctx context.Context, by domain.Actor) (int, error
 	if _, err := s.heldFiles(ctx, 0, 0); err != nil {
 		return 0, err
 	}
+	strays, err := s.bringStraysHome(ctx)
+	if err != nil {
+		return 0, err
+	}
 	db := s.Store.Read()
 	rules, err := importer.ReadFileRules(ctx, db)
 	if err != nil || rules.HoldingDays == 0 {
@@ -592,6 +612,13 @@ func (s *Service) CleanHolding(ctx context.Context, by domain.Actor) (int, error
 		if importer.FolderThere(ctx, db, lf) != nil {
 			continue
 		}
+		// A copy that a move put here is no row's of this folder until the
+		// Library follows, not even one to keep.
+		if busy, err := s.movesInto(ctx, lf.Path); err != nil {
+			return n, err
+		} else if busy {
+			continue
+		}
 		ents, err := os.ReadDir(hold)
 		if err != nil {
 			continue
@@ -609,10 +636,12 @@ func (s *Service) CleanHolding(ctx context.Context, by domain.Actor) (int, error
 				AND version_id IN (SELECT id FROM versions WHERE library_folder_id = ?)`, len(prefix), prefix, lf.ID).Scan(&protected); err != nil {
 				return n, err
 			}
-			if protected > 0 {
+			if protected > 0 || slices.ContainsFunc(strays, func(c strayCopy) bool {
+				return (c.root == lf.Path || c.home.ID == lf.ID) && strings.HasPrefix(c.rel, prefix)
+			}) {
 				continue
 			}
-			if day.Before(dayCutoff) {
+			if day.Before(dayCutoff) && s.bringBackHeld(ctx, lf, e.Name(), by) {
 				// The whole day is old enough: empty it as before.
 				if err := os.RemoveAll(filepath.Join(hold, e.Name())); err != nil {
 					return n, err

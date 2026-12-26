@@ -31,10 +31,9 @@ function inNet(ip: number, base: number, bits: number): boolean {
 	return Math.floor(ip / size) === Math.floor(base / size);
 }
 
-/** Whether an IPv4 network (a.b.c.d/bits) sits inside Docker's default bridge or a listed gateway entry. */
-function bridge(base: number, bits: number, text: string, gateways: string[]): boolean {
-	if (gateways.includes(text)) return true;
-	return bits >= 16 && inNet(base, ip4('172.17.0.0')!, 16);
+/** Whether a line is one address many devices share: Docker's default bridge or one the server named. */
+function bridge(addr: string, bits: number, text: string, gateways: string[]): boolean {
+	return gateways.includes(text) || (bits === 32 && addr === '172.17.0.1');
 }
 
 /** Checks one line. kind 'net' also refuses Docker's bridge, since every visit through it would count as home. */
@@ -45,7 +44,8 @@ export function checkLine(raw: string, kind: 'net' | 'proxy', gateways: string[]
 	if (addr.includes(':')) {
 		const bits = bitsText === undefined ? 128 : Number(bitsText);
 		if (!/^[0-9a-f:.]+$/i.test(addr) || !/^\d+$/.test(bitsText ?? '128') || bits > 128) return { key: 'fixNot' };
-		return bits < 7 ? { key: 'fixWide' } : null;
+		if (bits < 7) return { key: 'fixWide' };
+		return kind === 'net' && gateways.includes(text) ? { key: 'fixBridge' } : null;
 	}
 	const tail = bitsText === undefined ? '' : '/' + bitsText;
 	// Letters that look like digits.
@@ -67,7 +67,7 @@ export function checkLine(raw: string, kind: 'net' | 'proxy', gateways: string[]
 	if (bitsText !== undefined && (!/^\d{1,2}$/.test(bitsText) || Number(bitsText) > 32)) return { key: 'fixBits' };
 	const bits = bitsText === undefined ? 32 : Number(bitsText);
 	if (bits < 8) return { key: 'fixWide' };
-	if (kind === 'net' && bridge(ip4(addr)!, bits, text, gateways)) return { key: 'fixBridge' };
+	if (kind === 'net' && bridge(addr, bits, text, gateways)) return { key: 'fixBridge' };
 	return null;
 }
 
@@ -95,9 +95,4 @@ export function covers(ip: string, list: string[]): boolean | null {
 		const bits = b === undefined ? 32 : Number(b);
 		return base !== null && bits >= 0 && bits <= 32 && inNet(n, base, bits);
 	});
-}
-
-/** Whether this address looks like a Docker or Podman gateway (172.16-31.x.1, 10.88.0.1). */
-export function gatewayLike(ip: string): boolean {
-	return /^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.1$/.test(ip) || ip === '10.88.0.1';
 }

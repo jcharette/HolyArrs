@@ -69,6 +69,9 @@ func (c *aiCIMD) client(ctx context.Context, id string) (aiClient, bool) {
 	}
 	c.mu.Unlock()
 	got, ok := c.fetch(ctx, id)
+	if !ok && ctx.Err() != nil {
+		return got, ok // the page was closed meanwhile: that says nothing about the app
+	}
 	c.mu.Lock()
 	if c.m == nil || len(c.m) >= cimdMax {
 		c.m = map[string]cimdEntry{}

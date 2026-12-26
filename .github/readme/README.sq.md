@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsorët"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.14: më i shpejtë me biblioteka të mëdha, më shumë nga aplikacioni në gjuhën tënde.** Riskanimet, importimet dhe Cilësimet kërkojnë shumë më pak kohë, skedarët që e emërtojnë sezonin me emrin e tij përfundojnë te episodi i duhur, dhe mund të ndryshosh me cilin film, serial ose artist është përputhur një titull. [Shih çfarë ka të re](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.15: skedarët e tu mbeten të sigurt, dhe pesë gjuhë të reja.** Një zhvendosje ose një zëvendësim me një kopje më të mirë që ndërpritet në mes nuk të kushton më asnjë skedar. Rregullat “Kurrë i parë” numërojnë nga dita kur ka mbërritur skedari, dhe aplikacioni tani flet edhe bjellorusisht, irlandisht, luksemburgisht, maltisht dhe norvegjisht (nynorsk). [Shih çfarë ka të re](https://holyarrs.com/whats-new/)
 
 > Çdo poster, trailer dhe vlerësim në HolyArrs-in tënd vjen nga një server që e mbaj dhe e paguaj vetë, ndaj mbetet falas për të gjithë. Nëse HolyArrs ta bëri pak më të mirë mbrëmjen e filmit, një sponsor i mban dritat ndezur për të gjithë ne 💛
 >

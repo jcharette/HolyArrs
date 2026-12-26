@@ -18,6 +18,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	"unicode"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
@@ -241,7 +242,7 @@ func (d *Deluge) List(ctx context.Context, category string) ([]Job, error) {
 	}
 	jobs := make([]Job, 0, len(torrents))
 	for id, torrent := range torrents {
-		if category == "" || torrent.Label == category {
+		if category == "" || sameCategory(torrent.Label, category) {
 			jobs = append(jobs, torrent.job(id))
 		}
 	}
@@ -449,24 +450,25 @@ func (d *Deluge) ready(ctx context.Context) ([]string, error) {
 	return labels, nil
 }
 
-func hasString(items []string, value string) bool {
-	for _, item := range items {
-		if item == value {
-			return true
-		}
-	}
-	return false
-}
-
 func (d *Deluge) ensureLabel(ctx context.Context, labels []string, label string) error {
-	if label == "" || hasString(labels, label) {
+	if label == "" {
 		return nil
 	}
+	// Refused before the torrent is sent. Deluge has no letters outside a to z, and
+	// some of them turn into one in lower case.
+	if _, err := checkCategory(strings.ToLower(label), "deluge"); err != nil || strings.ContainsFunc(label, func(r rune) bool { return r > unicode.MaxASCII }) {
+		return ErrDelugeLabel
+	}
+	if hasCategory(labels, label) {
+		return nil
+	}
+	// Deluge keeps its labels in lower case.
+	label = strings.ToLower(label)
 	if err := d.write(ctx, "label.add", []any{label}, nil); err == nil {
 		return nil
 	} else {
 		var refreshed []string
-		if readErr := d.read(ctx, "label.get_labels", []any{}, &refreshed); readErr == nil && hasString(refreshed, label) {
+		if readErr := d.read(ctx, "label.get_labels", []any{}, &refreshed); readErr == nil && hasCategory(refreshed, label) {
 			return nil
 		}
 		if errors.Is(err, ErrAuth) {
@@ -484,7 +486,8 @@ func (d *Deluge) setLabel(ctx context.Context, id, label string) error {
 	if label == "" {
 		return nil
 	}
-	set := func() error { return d.write(ctx, "label.set_torrent", []any{id, label}, nil) }
+	// Deluge keeps its labels in lower case and set_torrent only knows the stored name.
+	set := func() error { return d.write(ctx, "label.set_torrent", []any{id, strings.ToLower(label)}, nil) }
 	err := set()
 	existing, getErr := d.Get(ctx, id)
 	if getErr == nil && sameCategory(existing.Category, label) {

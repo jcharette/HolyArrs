@@ -20,6 +20,13 @@ import (
 func TestRestoreHeldBringsTheMovieBack(t *testing.T) {
 	svc, s, lf, id, fs := deleteWorld(t)
 	ctx := context.Background()
+	oldCreated := "2025-01-01T00:00:00Z"
+	if err := s.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE titles SET created_at = ? WHERE id = ?", oldCreated, id)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := svc.Remove(ctx, id, RemoveChoice{DeleteFiles: true}, true, domain.System); err != nil {
 		t.Fatal(err)
 	}
@@ -53,6 +60,13 @@ func TestRestoreHeldBringsTheMovieBack(t *testing.T) {
 	_ = database.Get(ctx, s.Read(), "titles", id, &ti)
 	if ti.State != "active" {
 		t.Fatalf("title %s", ti.State)
+	}
+	// It does not look newly added (#3010).
+	if got := database.FormatTime(ti.CreatedAt); !strings.HasPrefix(got, "2025-01-01T") {
+		t.Fatalf("created_at = %v, want %v", got, oldCreated)
+	}
+	if keep, err := mediafiles.TitleKeep(ctx, s.Read(), id); err != nil || keep || res[0].Kept {
+		t.Fatalf("keep %v %v %+v: only a delete HolyArrs made on its own sets it", keep, err, res[0])
 	}
 	if sl := slotsOf(t, s, id); sl[0].State != mediafiles.SlotInLibrary {
 		t.Fatalf("slot %s", sl[0].State)

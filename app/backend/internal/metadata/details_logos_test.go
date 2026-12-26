@@ -31,7 +31,7 @@ func TestOtherLogosRegionAndOriginal(t *testing.T) {
 		{FilePath: "/tl.png", Vote: 5, Language: s("tl")},
 	}, "i", "ja")
 	want := map[string]string{"pt-br": "i/w500/pt-br.png", "pt-pt": "i/w500/pt-pt.png", "zh-cn": "i/w500/zh-cn.png",
-		"zh-tw": "i/w500/zh-tw.png", "ja": "i/w500/ja.png", "nb": "i/w500/nb.png", "fil": "i/w500/tl.png", OrigLogo: "i/w500/ja.png"}
+		"zh-tw": "i/w500/zh-tw.png", "ja": "i/w500/ja.png", "nb": "i/w500/nb.png", "nn": "i/w500/nb.png", "fil": "i/w500/tl.png", OrigLogo: "i/w500/ja.png"}
 	for k, v := range want {
 		if got[k] != v {
 			t.Errorf("%s: got %q want %q", k, got[k], v)

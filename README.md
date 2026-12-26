@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.14: faster with big libraries, more of the app in your language.** Rescans, imports and Settings need far less time, files that name a season by its name land on the right episode, and you can change which movie, show or artist a title is matched to. [See what's new](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.15: your files stay safe, and five new languages.** A move or an upgrade that gets cut off no longer costs you a file, Never watched rules count from the day a file arrived, and the app now also speaks Belarusian, Irish, Luxembourgish, Maltese and Norwegian Nynorsk. [See what's new](https://holyarrs.com/whats-new/)
 
 > Every poster, trailer and score in your HolyArrs comes from a server I run and pay for myself, so it stays free for everyone. If HolyArrs made movie night a little better, a sponsor keeps the lights on for all of us 💛
 >
@@ -163,7 +163,7 @@ Make HolyArrs yours with add-ons, each in its own repository:
 |---|---|
 | 🔌 **[Plugins](https://holyarrs.com/add-ons/plugins/)** | 14 plugins that add features. [HolyArrs-Plugins](https://github.com/HolyArrs/HolyArrs-Plugins) |
 | 🎨 **[Themes](https://holyarrs.com/add-ons/themes/)** | 5 themes that change the look. [HolyArrs-Themes](https://github.com/HolyArrs/HolyArrs-Themes) |
-| 🌍 **[Languages](https://holyarrs.com/add-ons/languages/)** | 75 languages, English included. [HolyArrs-Languages](https://github.com/HolyArrs/HolyArrs-Languages) |
+| 🌍 **[Languages](https://holyarrs.com/add-ons/languages/)** | 85 languages, English included. [HolyArrs-Languages](https://github.com/HolyArrs/HolyArrs-Languages) |
 | 🔎 **[Indexers](https://holyarrs.com/add-ons/indexers/)** | 11 built-in sites. [HolyArrs-Indexers](https://github.com/HolyArrs/HolyArrs-Indexers) |
 | 📦 **[Templates](https://holyarrs.com/add-ons/templates/)** | Install templates for your platform. [HolyArrs-Templates](https://github.com/HolyArrs/HolyArrs-Templates) |
 

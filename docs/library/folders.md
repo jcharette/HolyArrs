@@ -26,7 +26,15 @@ To manage which titles appear on **Leaving soon**, search Settings for **Leaving
 
 A rule with **Show them as Leaving soon in Plex, Jellyfin and Emby** turned on puts a `Leaving soon` label on its titles in Plex and adds them to a `Leaving soon` collection in Jellyfin and Emby. HolyArrs takes off only what it put on. Both happen on the daily clean-up run, so a title you keep, or a rule you turn off, clears on the next run.
 
+When you raise a rule's **Days on Leaving soon before it is deleted**, the titles it already put on **Leaving soon** get the longer wait too, counted from the day they were picked; their dates change on the next run. A shorter wait is only for titles picked after the change: the ones already listed keep the date they show, or get a later one when a better copy comes in.
+
 A rule can also pick titles that are **In a media server collection named** what you type, such as `Ask for deletion`. Make that collection in Plex, Jellyfin, Emby or Silo and add movies or shows to it; anyone your server lets add to it can put a title up for deletion. The titles still wait on Leaving soon, go to Recently deleted, and follow every other limit. Taking a title out of the collection takes it off Leaving soon on the next run. While a media server cannot be read, its titles are held and nothing is deleted for them.
+
+**Never watched and added at least** counts from when the file arrived, not from when you added the title, so a movie that waited months for a download still gets its full time. A better copy of a movie starts the count again, so the movie comes off **Leaving soon** until a rule picks it again. A show counts from the oldest episode file it has, so new episodes do not start it again: a show nobody has watched can go while it is still airing. Select **Keep** on **Leaving soon** to stop that.
+
+A rule for one Library folder leaves a title alone when it also has files in another Library folder, such as HD in Movies and 4K in Movies 4K. The preview lists it with the reason, and it comes off **Leaving soon** on the next run. A rule that picks episodes leaves alone only the episodes that have a copy in another folder. To clean up titles that are in more than one folder, use a rule for **Every Library folder**.
+
+When you restore a movie or show that a rule deleted, HolyArrs marks it **Never clean up this title**, so no rule picks it again. An owner or admin can turn that off on the title page. When a rule deleted only some episodes, the rule leaves the episodes you restore alone, until a better copy is looked for, and goes on for the rest of the show. A rule for whole shows can still pick the show. The date the title was added does not change.
 
 :::tip
 For instant moves, keep downloads and media under one shared parent folder on one disk, such as `/data/downloads` and `/data/media/movies`. Separate `/movies`, `/tv`, `/music` and `/downloads` mounts make every import a full copy. The layout is in [Folders and hardlinks](../start/folders.md). To switch an existing setup, see [Move to one data folder](move-to-one-folder.md).
@@ -123,6 +131,20 @@ A folder is skipped when it is missing, read-only or look-only, when its drive i
 
 A folder you pick when you add a title always wins. Titles already in the Library stay where they are: new episodes, upgrades and replacements go to the folder the title already uses. A turned-off group, or one without a folder of the kind, is left out. Untick **Use storage groups** to stop using every group at once: they are kept for later, and new titles go to the first folder of their kind again.
 
+## Move a title to another folder
+
+1. Open the title and go to its **Settings** tab.
+2. Under **Files and folders**, select **Folder** and pick the other Library folder. The row shows when there is another folder of the same kind.
+3. Select **Move files**.
+
+Its files move with their subtitles and artwork, and so do its copies in **Recently deleted**. When one of the two folders keeps movies as single files, only the movie file moves. Another Version, such as 4K, stays in its own folder.
+
+HolyArrs first puts every video or track in the new folder. Only when all of them are there does the Library follow, and only then do the old files go. Subtitles and artwork come last. So another drive needs room for the whole title. On some drives that is not possible, for example between two folders on one drive without hard links. There the files go one by one.
+
+When something goes wrong, the title is still complete in its old folder and the message says why. When HolyArrs or the PC stops in the middle, the move goes on by itself once HolyArrs runs again. If a drive is not there yet, HolyArrs looks for it for about 15 minutes. After that, select **Move files** again. If the title already shows the new folder, look in the old one for subtitles and artwork that did not follow.
+
+An old file that can't be removed, for example on a read-only drive, stays where it is. The title's **History** says how many there are.
+
 ## Rename or remove a folder
 
 **Rename** changes the name you see. Nothing moves on disk.
@@ -163,6 +185,10 @@ On the title's **Library** tab, open the Version's menu and pick **Folder rename
 **Symptom:** adding a title says the storage group leaves the pick to you.
 **Cause:** the first group with room uses **Manual: you pick**.
 **Fix:** pick one of the folders the message names when you add the title.
+
+**Symptom:** "Couldn't move files", and the message says a file already exists and is a different file.
+**Cause:** the new folder already holds a file with that name. HolyArrs never replaces it.
+**Fix:** look at that file in the new folder, move or delete it there, then move the title again.
 
 **Symptom:** cannot remove a folder.
 **Fix:** move its titles to another folder first. If it says deleted files can still be restored, wait until their holding days are over, or delete the folder's `.holyarrs-replaced` folder on disk. If an outside list adds to it, point that list at another folder.
@@ -206,7 +232,7 @@ The check only looks. It lists files that are gone, files that are back, files m
 - **Look for them again** makes the movies, episodes or tracks of files marked missing earlier wanted again. Protected copies, and anything with **Keep up to date** off, are not listed; the check only counts them.
 - **Remove from Library** removes the titles you tick. No file on disk is deleted.
 
-If a drive or share is not mounted, mount it first and check again.
+If a drive or share is not mounted, mount it first and check again. A title that also has a file in another Library folder is listed for removal only when HolyArrs also finds a file it knows in that folder, so a copy on a share that is not mounted keeps its title. When it was the only title in both folders, remove it from its own page.
 
 </details>
 

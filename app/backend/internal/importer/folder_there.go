@@ -69,6 +69,10 @@ func (e *NotThereError) Error() string {
 
 func (e *NotThereError) Unwrap() error { return ErrFolderNotThere }
 
+// OnlyOwnEntries says a Library folder is missing, empty, or holds only what
+// HolyArrs itself makes there.
+func OnlyOwnEntries(dir string) bool { return onlyOwnEntries(dir) }
+
 // onlyOwnEntries reports whether dir holds nothing but what HolyArrs itself
 // makes there (the holding folder, check probes). It reads a few entries at a
 // time and stops at the first other one, so a big Library folder costs little.

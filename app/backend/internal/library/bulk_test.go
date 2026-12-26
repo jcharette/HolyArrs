@@ -204,6 +204,9 @@ func TestRelinkSuggestShared(t *testing.T) {
 	svc := &Service{Store: s, Now: func() time.Time { return now }}
 	a, vA := bulkMovie(t, svc, lf, dune, 10)
 	b, vB := bulkMovie(t, svc, lf, future, 10)
+	still := dune // on disk all along, so the drive is plainly there
+	still.Name, still.Year, still.IDs = "Heat", 1995, map[string]string{"tmdb": "949"}
+	bulkMovie(t, svc, lf, still, 10)
 	mixed := filepath.Join(lf.Path, "Mixed")
 	if err := os.MkdirAll(mixed, 0o755); err != nil {
 		t.Fatal(err)

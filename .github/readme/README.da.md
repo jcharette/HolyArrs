@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.14: hurtigere med store biblioteker, mere af appen på dit sprog.** Genscanninger, importer og Indstillinger tager langt mindre tid, filer, der nævner en sæson ved dens navn, havner på den rigtige episode, og du kan ændre, hvilken film, serie eller kunstner en titel er matchet til. [Se hvad der er nyt](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.15: dine filer er i sikkerhed, og fem nye sprog.** En flytning eller en opgradering til en bedre kopi, der bliver afbrudt, koster dig ikke længere en fil, regler med "Aldrig set" tæller fra den dag, en fil kom ind, og appen taler nu også belarusisk, irsk, luxembourgsk, maltesisk og nynorsk. [Se hvad der er nyt](https://holyarrs.com/whats-new/)
 
 > Hver eneste plakat, trailer og score i dit HolyArrs kommer fra en server, som jeg selv kører og betaler for, så det forbliver gratis for alle. Hvis HolyArrs har gjort din filmaften lidt bedre, holder en sponsor lyset tændt for os alle sammen 💛
 >

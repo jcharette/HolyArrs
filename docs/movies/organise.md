@@ -149,7 +149,7 @@ Fix: add it again. If you deleted its files, take them back from `.holyarrs-repl
 | --- | --- | --- | --- |
 | File name pattern | Text with words in braces, such as `{title} ({year}) {quality}`. An empty word drops out, with the dot, dash or underscore beside it. The example shows the result as you type. HolyArrs cannot save an unknown word. | `{title} ({year}) {quality}` | Your media server wants another layout. |
 | Folder name pattern | Same, for folders. Applies to movies added from now on. | `{title} ({year})` | Same. |
-| Name language | The language of the movie and show name used in new folders and files. Existing names change only when you rename. | English | You want names like *Very Bad Trip* instead of *The Hangover*. |
+| Name language | The language of the movie and show name used in new folders and files. A title with no name in that language keeps its English one. Existing names change only when you rename. | English | You want names like *Very Bad Trip* instead of *The Hangover*. |
 | A colon in a name becomes | Replaces the colon. | Smart | You prefer another style. |
 | Other characters a disk cannot hold | Swap them for safe ones, or drop them. | Swap | Same. |
 | Rename files when they are imported | Off keeps the name the download came with. | On | You rename files yourself. |

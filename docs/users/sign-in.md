@@ -34,9 +34,13 @@ The card hides while people sign in with Plex, Jellyfin, Emby or Silo, since the
 
 ### Check the address first
 
-Some setups make every device look like one gateway address: Docker's bridge, Docker Desktop, rootless Docker or Podman, and Kubernetes NodePort. Typical ones are `172.17.0.1`, `172.18.0.1` and up, `10.88.0.1`, `10.89.x.1`, `10.0.2.2` and `192.168.65.x`.
+Some setups make every device look like one gateway address: Docker's bridge, Docker Desktop, rootless Docker or Podman, and Kubernetes NodePort. Typical ones are `172.17.0.1`, `172.18.0.1` and up, `10.88.0.1`, `10.89.x.1`, `10.0.2.2`, `192.168.65.1`, and `192.168.0.1`, `192.168.16.1` and so on in steps of 16.
 
 When your own address is Docker's bridge, the card says so: HolyArrs cannot tell home from outside, so everyone keeps signing in with a password. Run the container with `network_mode: host`, or open HolyArrs through a reverse proxy listed under trusted proxies. A bridge address in **Home networks** is refused, because anyone who reaches HolyArrs would get in.
+
+Your router can be such a shared address too. On the host network, some visits show up as the router, often `192.168.1.1`, for example when a home device opens HolyArrs by your public address. Those need a password. Devices that open HolyArrs by its home address show their own address, so your home networks cover them.
+
+In Kubernetes and Docker Swarm, many devices can show up as one address of the cluster. Leave the switch off there, unless the card shows your device's own address, like `192.168.1.20`.
 
 ### Trusted proxies
 

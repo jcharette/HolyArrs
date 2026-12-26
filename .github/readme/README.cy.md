@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Noddwyr"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.14: cyflymach gyda llyfrgelloedd mawr, mwy o'r ap yn eich iaith chi.** Mae ailsganio, mewnforio a Gosodiadau'n cymryd llawer llai o amser, mae ffeiliau sy'n enwi cyfres wrth ei henw yn glanio ar y bennod gywir, a gallwch newid pa ffilm, cyfres neu artist y mae teitl wedi'i baru ag ef. [Gweld beth sy'n newydd](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.15: mae eich ffeiliau'n aros yn ddiogel, a phum iaith newydd.** Os bydd symud ffeil neu ei huwchraddio i gopi gwell yn stopio hanner ffordd, fyddwch chi ddim yn colli ffeil mwyach. Mae rheolau "Heb ei wylio erioed" yn cyfrif o'r diwrnod y cyrhaeddodd ffeil, ac mae'r ap bellach hefyd yn siarad Belarwseg, Gwyddeleg, Lwcsembwrgeg, Malteg a Norwyeg Nynorsk. [Gweld beth sy'n newydd](https://holyarrs.com/whats-new/)
 
 > Daw pob poster, trelar a sgôr yn eich HolyArrs o weinydd rwy'n ei redeg ac yn talu amdano fy hun, felly mae'n aros yn rhad ac am ddim i bawb. Os gwnaeth HolyArrs noson ffilm ychydig yn well, mae nawdd yn cadw'r goleuadau ymlaen i ni i gyd 💛
 >

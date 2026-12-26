@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { api } from '#lib/core/api.ts';
 	import { dateTime, duration, percent } from '#lib/core/format.ts';
-	import { lang, t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { appLocale, t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { to } from '#lib/core/paths.ts';
 	import { plainMessage } from '#lib/core/settings.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -162,7 +162,7 @@
 		return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${ss}` : `${minutes}:${ss}`;
 	}
 
-	const number = (n: number) => n.toLocaleString(lang.value);
+	const number = (n: number) => n.toLocaleString(appLocale());
 	const playCount = (n: number) => t(n === 1 ? 'library.stats.unit.play.one' : 'library.stats.unit.play.other', { n: number(n) });
 
 	onMount(() => {

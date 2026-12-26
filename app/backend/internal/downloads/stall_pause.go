@@ -74,6 +74,22 @@ func (m *Manager) clockPause(id int64, now time.Time) stallPause {
 	}
 	p := m.polls[id]
 	m.polls[id] = pollMark{lastRead: now}
+	return m.pauseSince(p, now)
+}
+
+// clockBehind reports whether the next good read of the Downloader moves its
+// stall clocks: until then they still hold time that does not count.
+func (m *Manager) clockBehind(id int64, now time.Time) bool {
+	if !m.ClockGuard {
+		return false
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.pauseSince(m.polls[id], now).on()
+}
+
+// pauseSince says what the stall clocks skip at now, given the last read p.
+func (m *Manager) pauseSince(p pollMark, now time.Time) stallPause {
 	if p.lastRead.IsZero() {
 		return stallPause{restart: true, grace: restartGrace}
 	}

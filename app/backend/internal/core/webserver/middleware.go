@@ -15,6 +15,7 @@ func SecureHeaders(h http.Handler) http.Handler {
 		hd.Set("Referrer-Policy", "no-referrer")
 		hd.Set("X-Frame-Options", "DENY")
 		hd.Set("Cross-Origin-Opener-Policy", "same-origin-allow-popups")
+		hd.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()") // never used by the app
 		hd.Set("Content-Security-Policy", CSP(nil))
 		h.ServeHTTP(w, r)
 	})

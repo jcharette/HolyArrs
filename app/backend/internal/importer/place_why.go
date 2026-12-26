@@ -232,10 +232,11 @@ func notPlacedWhy(root string, plan []mediafiles.PlanStep, res []mediafiles.Plac
 // again on its own, the way Sonarr and Radarr look at a blocked download
 // again on each pass: the files may not be there yet (a sync from a seedbox
 // still copying them in), the folder read was too slow, or the import gave
-// up on a passing fault. A permission, a setting or a match by hand waits
+// up on a passing fault. An import the disk had no room for is tried once
+// there is room (RoomAgain). A permission, a setting or a match by hand waits
 // for a person.
 func RetriesOnItsOwn(reason string) bool {
-	if FilesPending(reason) {
+	if FilesPending(reason) || NoRoom(reason) {
 		return true
 	}
 	switch reason {

@@ -197,7 +197,7 @@
 			<p class="xs muted">{t('mediafiles.cleanup.collectionHint')}</p>
 			<p class="xs muted">{t('mediafiles.cleanup.allMust')}</p>
 		</fieldset>
-		<label class="row-f">{t('mediafiles.cleanup.grace')}<input class="input num" type="number" min="0" max="365" inputmode="numeric" bind:value={draft.grace} /></label>
+		<label class="row-f">{t('mediafiles.cleanup.grace')}<input class="input num" type="number" min="0" max="365" inputmode="numeric" bind:value={draft.grace} required /></label>
 		<label class="cond tick"><input type="checkbox" bind:checked={draft.neverAdd} /> {t('mediafiles.cleanup.neverAdd')}</label>
 		<label class="cond tick"><input type="checkbox" bind:checked={draft.plexLabel} /> {t('mediafiles.cleanup.serverMark')}</label>
 		<p class="xs muted">{t('mediafiles.cleanup.safety')}</p>

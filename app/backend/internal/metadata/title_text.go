@@ -43,7 +43,8 @@ func (x TitleText) Apply(it *DiscoverItem) {
 // textLanguages are the languages the app is shown in.
 var textLanguages = []string{"ar", "bg", "bn", "bs", "ca", "cs", "da", "de", "el", "en", "es", "es-419", "et", "eu", "fa", "fi", "fil", "fr", "he", "hi", "hr", "hu",
 	"id", "is", "it", "ja", "ko", "lt", "lv", "ml", "ms", "nb", "nl", "pl", "pt-br", "pt-pt", "ro", "ru", "sk", "sl", "sr", "sv", "ta", "te", "th", "tr", "uk", "vi",
-	"zh-cn", "zh-tw", "ur", "ps", "mr", "gu", "kn", "pa", "ne", "si", "my", "km", "am", "sw", "zu", "af", "uz", "kk", "az", "ka", "hy", "mn", "sq", "mk", "gl", "cy", "fr-ca"}
+	"zh-cn", "zh-tw", "ur", "ps", "mr", "gu", "kn", "pa", "ne", "si", "my", "km", "am", "sw", "zu", "af", "uz", "kk", "az", "ka", "hy", "mn", "sq", "mk", "gl", "cy", "fr-ca",
+	"be", "ga", "lb", "mt", "nn", "eo", "ku", "ky", "lo", "tg"}
 
 // IsTextLanguage says whether lang is one of the app languages titles have
 // texts in (de, pt-br, zh-tw).
@@ -54,12 +55,13 @@ func IsTextLanguage(lang string) bool { return slices.Contains(textLanguages, la
 var tmdbRegion = map[string]string{"en": "US", "es": "ES", "es-419": "MX", "eu": "ES", "pt-br": "BR", "pt-pt": "PT", "zh-cn": "CN", "zh-tw": "TW", "nb": "NO",
 	"ar": "SA", "ja": "JP", "uk": "UA", "he": "IL", "el": "GR", "cs": "CZ", "da": "DK", "sv": "SE", "vi": "VN", "hi": "IN", "ko": "KR",
 	"fil": "PH", "ca": "ES", "fa": "IR", "bn": "BD", "ta": "IN", "te": "IN", "ml": "IN", "ms": "MY", "sr": "RS", "et": "EE",
-	"bs": "BA", "sl": "SI", "ur": "PK", "ps": "AF", "mr": "IN", "gu": "IN", "kn": "IN", "pa": "IN", "ne": "NP", "si": "LK", "my": "MM", "km": "KH", "am": "ET", "sw": "KE", "zu": "ZA", "af": "ZA", "uz": "UZ", "kk": "KZ", "az": "AZ", "ka": "GE", "hy": "AM", "mn": "MN", "sq": "AL", "mk": "MK", "gl": "ES", "cy": "GB", "fr-ca": "CA"}
+	"bs": "BA", "sl": "SI", "ur": "PK", "ps": "AF", "mr": "IN", "gu": "IN", "kn": "IN", "pa": "IN", "ne": "NP", "si": "LK", "my": "MM", "km": "KH", "am": "ET", "sw": "KE", "zu": "ZA", "af": "ZA", "uz": "UZ", "kk": "KZ", "az": "AZ", "ka": "GE", "hy": "AM", "mn": "MN", "sq": "AL", "mk": "MK", "gl": "ES", "cy": "GB", "fr-ca": "CA",
+	"be": "BY", "ga": "IE", "lb": "LU", "nn": "NO", "ku": "TR", "ky": "KG", "lo": "LA", "tg": "TJ"}
 
 // tmdbNext is the country read second, before the language's others.
 var tmdbNext = map[string]string{"zh-cn": "SG", "zh-tw": "HK"}
 
-// appLanguage maps a language tag (es, es-MX, pt-PT, zh-Hant-HK, nn) to the
+// appLanguage maps a language tag (es, es-MX, pt-PT, zh-Hant-HK, no) to the
 // app language it is shown in; "" when the app has none for it.
 func appLanguage(tag string) string {
 	parts := strings.Split(strings.ToLower(strings.ReplaceAll(strings.TrimSpace(tag), "_", "-")), "-")
@@ -87,8 +89,18 @@ func appLanguage(tag string) string {
 			}
 		}
 		return "zh-cn"
-	case "no", "nn", "nb":
+	case "no":
 		return "nb"
+	case "kmr":
+		return "ku" // Firefox's code for Kurmanji
+	case "ku":
+		// Kurdish in Arabic letters is Sorani, another language.
+		for _, p := range parts[1:] {
+			if p == "arab" || p == "iq" || p == "ir" {
+				return ""
+			}
+		}
+		return "ku"
 	case "iw":
 		return "he"
 	case "in":
@@ -124,8 +136,8 @@ func TextLanguage(r *http.Request) string {
 func tmdbParts(lang string) (code, country string) {
 	code, _, _ = strings.Cut(lang, "-")
 	switch code {
-	case "nb":
-		code = "no"
+	case "nb", "nn":
+		code = "no" // TMDB keeps one Norwegian for both written forms
 	case "fil":
 		code = "tl"
 	}
@@ -265,13 +277,17 @@ func (t *TMDB) rememberTexts(kind, tmdbID string, texts map[string]TitleText) {
 	t.texts[kind+"|"+tmdbID] = texts
 }
 
-// textIn is a title's kept text in lang. Texts kept before es-419 existed
-// have only es, which still beats English.
+// borrows names the language whose kept text a newer app language shows
+// while its own is not kept yet.
+var borrows = map[string]string{"es-419": "es", "nn": "nb"}
+
+// textIn is a title's kept text in lang. Texts kept before es-419 (or nn)
+// existed have only es (or nb), which still beats English.
 func textIn(texts map[string]TitleText, lang string) TitleText {
-	if x, ok := texts[lang]; ok || lang != "es-419" {
+	if x, ok := texts[lang]; ok {
 		return x
 	}
-	return texts["es"]
+	return texts[borrows[lang]]
 }
 
 // KeptText is a title's text in an app language, from what its details

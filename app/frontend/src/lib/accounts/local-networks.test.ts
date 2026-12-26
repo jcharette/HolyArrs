@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkLine, checkLines, covers, gatewayLike } from './local-lines.ts';
+import { checkLine, checkLines, covers } from './local-lines.ts';
 
 const card = readFileSync(new URL('./LocalSkipCard.svelte', import.meta.url), 'utf8');
 
@@ -29,6 +29,10 @@ describe('local network card', () => {
 		expect(card.match(/<textarea[^>]*dir="ltr"/g)?.length).toBe(2);
 	});
 
+	it('does not turn the skip on while a home network needs a fix', () => {
+		expect(card).toContain('if (v && netProblems.length)');
+	});
+
 	it('keeps Save off while a line needs a fix', () => {
 		expect(card).toContain('disabled={saving || problems > 0 || !dirty}');
 	});
@@ -47,10 +51,11 @@ describe('checkLine', () => {
 		expect(checkLine('0.0.0.0/0', 'net')).toEqual({ key: 'fixWide' });
 		expect(checkLine('home', 'net')).toEqual({ key: 'fixNot' });
 	});
-	it("refuses Docker's bridge for home networks but not for proxies", () => {
-		expect(checkLine('172.17.0.0/16', 'net')).toEqual({ key: 'fixBridge' });
+	it("refuses the address of Docker's bridge for home networks, not a range around it or a proxy", () => {
+		expect(checkLine('172.17.0.0/16', 'net')).toBeNull();
 		expect(checkLine('172.17.0.1', 'net')).toEqual({ key: 'fixBridge' });
 		expect(checkLine('172.20.0.1', 'net', ['172.20.0.1'])).toEqual({ key: 'fixBridge' });
+		expect(checkLine('fd00:1::1', 'net', ['fd00:1::1'])).toEqual({ key: 'fixBridge' });
 		expect(checkLine('172.17.0.2', 'proxy')).toBeNull();
 	});
 	it('numbers problems by line and skips blanks', () => {
@@ -63,9 +68,5 @@ describe('covers', () => {
 		expect(covers('192.168.1.40', ['192.168.1.0/24'])).toBe(true);
 		expect(covers('10.1.1.1', ['192.168.1.0/24'])).toBe(false);
 		expect(covers('fd00::1', ['fd00::/8'])).toBeNull();
-	});
-	it('spots gateway addresses', () => {
-		expect(gatewayLike('172.17.0.1')).toBe(true);
-		expect(gatewayLike('192.168.1.1')).toBe(false);
 	});
 });

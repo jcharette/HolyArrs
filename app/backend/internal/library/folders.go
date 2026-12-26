@@ -101,7 +101,7 @@ func canLink(from, to string) (bool, string) {
 	_ = src.Close()
 	defer os.Remove(src.Name())
 	dst := filepath.Join(to, filepath.Base(src.Name()))
-	if err := os.Link(src.Name(), dst); err != nil {
+	if err := linkFile(src.Name(), dst); err != nil {
 		return false, fmt.Sprintf("no hardlinks from %s (files will be copied)", from)
 	}
 	_ = os.Remove(dst)
