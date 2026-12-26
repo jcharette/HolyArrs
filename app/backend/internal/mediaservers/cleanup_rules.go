@@ -18,6 +18,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/parts"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
@@ -411,7 +412,7 @@ func (c *Cleanup) Run(ctx context.Context, by domain.Actor) (CleanupRunResult, e
 		sort.Strings(newNames)
 		c.event(ctx, by, domain.EventCleanupMarked, fmt.Sprintf("%d titles are leaving soon", res.Marked), map[string]any{"titles": newNames})
 	}
-	c.removeDue(ctx, by, marks, held, byID, now, &res)
+	c.removeDue(ctx, by, marks, held, byID, snap, now, &res)
 	c.label(ctx, marks, byID)
 	if err := c.runEpisodes(ctx, by, rules, epMarks, snap, now, &res); err != nil {
 		return res, err
@@ -431,12 +432,65 @@ func stillLeaves(marked, leaves time.Time, graceDays int) time.Time {
 	return leaves
 }
 
+// foldersThere caches importer.FolderThere per Library folder for one run,
+// so an unmounted share is checked and logged once instead of per title.
+func (c *Cleanup) foldersThere(ctx context.Context, snap *cleanupSnap) func(folders []int64) bool {
+	if snap == nil {
+		return func([]int64) bool { return true }
+	}
+	byID := map[int64]mediafiles.LibraryFolder{}
+	loaded := false
+	checked := map[int64]bool{}
+	return func(folders []int64) bool {
+		if len(folders) == 0 {
+			return true
+		}
+		if !loaded {
+			loaded = true
+			lfs, err := database.Select[mediafiles.LibraryFolder](ctx, c.Store.Read(), "library_folders", "1=1 ORDER BY id")
+			if err != nil {
+				log.Printf("clean-up rules: read library folders: %v", err)
+				return false
+			}
+			for _, lf := range lfs {
+				byID[lf.ID] = lf
+			}
+		}
+		for _, fid := range folders {
+			ok, done := checked[fid]
+			if !done {
+				lf, exists := byID[fid]
+				if !exists {
+					ok = false
+				} else if err := importer.FolderThere(ctx, c.Store.Read(), lf); err != nil {
+					log.Printf("clean-up rules: library folder %q waits: %v", lf.Label, err)
+					ok = false
+				} else {
+					ok = true
+				}
+				checked[fid] = ok
+			}
+			if !ok {
+				return false
+			}
+		}
+		return true
+	}
+}
+
 // removeDue deletes the marked titles whose wait is over, oldest first,
 // within the run's limits.
-func (c *Cleanup) removeDue(ctx context.Context, by domain.Actor, marks map[int64]cleanupMark, held map[int64]bool, rules map[int64]CleanupRule, now time.Time, res *CleanupRunResult) {
+func (c *Cleanup) removeDue(ctx context.Context, by domain.Actor, marks map[int64]cleanupMark, held map[int64]bool, rules map[int64]CleanupRule, snap *cleanupSnap, now time.Time, res *CleanupRunResult) {
 	if c.Remove == nil {
 		return
 	}
+	foldersOf := map[int64][]int64{}
+	if snap != nil {
+		for _, t := range snap.titles {
+			foldersOf[t.ID] = t.Folders
+		}
+	}
+	okFolder := c.foldersThere(ctx, snap)
 	var due []cleanupMark
 	for _, m := range marks {
 		if !m.LeavesAt.After(now) && !held[m.TitleID] {
@@ -456,6 +510,9 @@ func (c *Cleanup) removeDue(ctx context.Context, by domain.Actor, marks map[int6
 		}
 		if ctx.Err() != nil {
 			return
+		}
+		if !okFolder(foldersOf[m.TitleID]) {
+			continue // leave for the next run while its folder can't be trusted (#3009)
 		}
 		_, err := c.Remove(ctx, m.TitleID, library.RemoveChoice{DeleteFiles: true, NeverAdd: rules[m.RuleID].NeverAdd, OnlyFolder: rules[m.RuleID].LibraryFolderID}, true, by)
 		if err != nil {
