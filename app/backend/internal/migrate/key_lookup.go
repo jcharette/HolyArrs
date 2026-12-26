@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/downloads"
 )
@@ -316,6 +317,16 @@ func (k *keyAsker) seerrMediaServer(ctx context.Context) string {
 	return ""
 }
 
+// recentSignIn asks a browser for the password again, like the other sensitive
+// steps, when it was not confirmed lately. First-run setup counts as recent.
+func recentSignIn(w http.ResponseWriter, r *http.Request) bool {
+	if who, ok := webserver.From(r.Context()); !ok || who.Via != "session" || accounts.RecentLocal(r) {
+		return true
+	}
+	webserver.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "confirm your local password again before using a saved sign-in", "code": "reauth"})
+	return false
+}
+
 // keyLookup answers {key, need_login, plex_available, problem} for the setup
 // screen; the key and the login are never logged.
 func (h *Handlers) keyLookup(w http.ResponseWriter, r *http.Request) {
@@ -340,6 +351,9 @@ func (h *Handlers) keyLookup(w http.ResponseWriter, r *http.Request) {
 	// signed-in browser may send it, never an API key.
 	if who, ok := webserver.From(r.Context()); ok && in.UsePlex && who.Via != "session" {
 		webserver.FailNoStore(w, http.StatusForbidden, "sign in with your password to use the Plex sign-in")
+		return
+	}
+	if in.UsePlex && !recentSignIn(w, r) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), keyLookupTotal)

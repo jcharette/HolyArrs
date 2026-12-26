@@ -149,6 +149,7 @@ const handLines = { 'Because you have {name}': 'suggest',
 	'Download removed by {name}; its files were kept: {why}': 'downloads', 'Download removed; its files were kept: {why}': 'downloads',
 	// Why the files stayed (seed_cleanup.go keepFilesWhy, remove_done.go doneKeepWhy), said inside the line above.
 	'{path} is a Library folder or is in or around one': 'downloads', '{path} is a whole save folder': 'downloads',
+	"{path} is in or around HolyArrs's own data": 'downloads',
 	'{name} did not say where they are': 'downloads', 'HolyArrs could not read its Library folders': 'downloads',
 	'HolyArrs could not check whether another torrent uses them': 'downloads', 'another torrent in {name} uses {path}': 'downloads',
 	'HolyArrs could not reach {name}': 'downloads',
@@ -158,6 +159,7 @@ const handLines = { 'Because you have {name}': 'suggest',
 	"Not downloaded: it's on {name}. Approve it again to download it anyway.": 'requests',
 	"It's on {name}, one of the streaming services set in Requests settings, so it was not downloaded. Approve it again to download it anyway.": 'requests',
 	"HolyArrs is putting this download's files in the library; remove it once that is done": 'downloads',
+	'the import of this download was cut short; import it from its card first, or choose Stop looking there if that fails, then remove it': 'downloads',
 	'this Downloader is read-only: turn on "HolyArrs can change this Downloader" in its settings to remove it from here': 'downloads',
 	// migrate seasonsNote: a show found only by the old app's TMDB number, with and without files to place.
 	"{d}; found only by the old app's TMDB number, as {other}: check that it is the same show. If it is, its seasons are numbered differently here, so its files wait in Leftover files for you to place; if it is not, remove it. Keep up to date is off and the old app's season choices were not used, so nothing is downloaded until you turn it on": 'migrate',
@@ -357,6 +359,8 @@ for (const line of [
 ]) handLines[line] = 'health';
 // backups restore.go: what a backup was made before.
 for (const line of ['before updating from {prev} to {version}', 'before updating the data ({parts})']) handLines[line] = 'backups';
+// library holding_restore.go: why an episode is back in the Library.
+for (const line of ['its file was restored', 'its file was restored after a clean-up rule deleted it']) handLines[line] = 'library';
 // importer and mediafiles judge: why a file was or was not imported.
 for (const line of ['{name} by clean name', '{name} ({year}) by clean name', '{name} ({year}) by clean name and year', '{name} ({year}) by clean name; the name says {year2}', 'holds {names}',
 	'a sample, not the full video', 'a sample, not the full video (it plays {n} minutes)', 'a sample, not the full video (it plays {n} seconds)']) handLines[line] = 'importer';

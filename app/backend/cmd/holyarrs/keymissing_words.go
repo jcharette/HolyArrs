@@ -81,6 +81,21 @@ var keyNotInConfig = map[string]string{
 	"gl":     "HolyArrs mirou en /config e non atopou ningunha chave mestra alí. Comproba que o cartafol asociado a /config aínda garda os ficheiros de HolyArrs e que non se moveu.",
 	"cy":     "Edrychodd HolyArrs yn /config ac ni ddaeth o hyd i brif allwedd yno. Gwiriwch fod y ffolder sydd wedi'i fapio i /config yn dal i gynnwys ffeiliau HolyArrs ac nad yw wedi'i symud.",
 	"fr-ca":  "HolyArrs a cherché dans /config et n’y a trouvé aucune clé principale. Vérifiez que le dossier associé à /config contient toujours les fichiers de HolyArrs et qu’il n’a pas été déplacé.",
+	"nn":     "HolyArrs leita i /config og fann ingen hovudnøkkel der. Sjekk at mappa som er kopla til /config, framleis inneheld filene til HolyArrs og ikkje er flytta.",
+	"lb":     "HolyArrs huet an /config nogekuckt an do keen Haaptschlëssel fonnt. Kuck, ob an deem Dossier, deen /config zougeuerdent ass, nach d'Fichiere vun HolyArrs leien an ob en net geréckelt gouf.",
+	"ga":     "D'fhéach HolyArrs san fhillteán /config agus níor aimsigh sé máistireochair ann. Seiceáil go bhfuil comhaid HolyArrs fós san fhillteán atá mapáilte chuig /config agus nár bogadh an fillteán.",
+	"mt":     "HolyArrs fittex f'/config u ma sab l-ebda ċavetta ewlenija hemmhekk. Iċċekkja li l-fowlder immappjat ma' /config għad fih il-fajls ta' HolyArrs u li ma tmexxiex.",
+	"be":     "HolyArrs праверыў папку /config і не знайшоў там галоўнага ключа. Праверце, ці ў папцы, прывязанай да /config, па-ранейшаму ляжаць файлы HolyArrs і ці не перамясцілі іх.",
+	"eo":     "HolyArrs serĉis en /config kaj ne trovis tie ĉefŝlosilon. Kontrolu, ĉu la dosierujo ligita al /config plu enhavas la dosierojn de HolyArrs kaj ne estis movita.",
+	"ku":     "HolyArrs di /config de geriya, lê li wir kilîta sereke nehat dîtin. Li peldanka ku bi /config ve girêdayî ye binêre: divê dosyeyên HolyArrs hê tê de bin û ew nehatibe veguhastin.",
+	"ky":     "HolyArrs /config папкасынан башкы ачкычты тапкан жок. /config жолуна туташтырылган папкада HolyArrs файлдары дагы эле бар экенин жана ал папка башка жакка жылдырылбаганын текшериңиз.",
+	"lo":     "HolyArrs ຊອກຫາໃນ /config ແລ້ວ ແຕ່ບໍ່ພົບກະແຈຫຼັກຢູ່ໃນນັ້ນ. ກວດເບິ່ງວ່າໂຟນເດີທີ່ຈັບຄູ່ກັບ /config ຍັງມີໄຟລ໌ຂອງ HolyArrs ຢູ່ ແລະ ໂຟນເດີນັ້ນບໍ່ໄດ້ຖືກຍ້າຍ.",
+	"tg":     "HolyArrs дар /config ҷустуҷӯ кард ва калиди асосиро наёфт. Санҷед, ки файлҳои HolyArrs ҳанӯз дар ҷузвдони ба /config пайвастшуда ҳастанд ва ин ҷузвдон ба ҷойи дигар кӯчонида нашудааст.",
+	"as":     "HolyArrs এপে /config ফোল্ডাৰত চালে, কিন্তু তাত কোনো মাষ্টাৰ কী নাপালে। /config হিচাপে মেপ কৰা ফোল্ডাৰটো স্থানান্তৰ কৰা হোৱা নাই আৰু তাত HolyArrs এপৰ ফাইলবোৰ এতিয়াও আছে বুলি নিশ্চিত কৰক।",
+	"ceb":    "Gisusi sa HolyArrs ang /config ug walay nakit-an nga master key didto. Susiha kon naa pa ba ang mga file sa HolyArrs sa folder nga naka-map sa /config ug kon wala ba kini mabalhin.",
+	"jv":     "HolyArrs wis nggolèki ing /config nanging ora nemokaké kunci utama ing kana. Priksa apa folder sing disambungaké menyang /config isih isi file HolyArrs lan ora dipindhah.",
+	"or":     "HolyArrs /config ଫୋଲ୍ଡରରେ ଖୋଜିଲା, କିନ୍ତୁ ସେଠାରେ କୌଣସି ମାଷ୍ଟର କୀ ପାଇଲା ନାହିଁ। ଯାଞ୍ଚ କରନ୍ତୁ ଯେ /config ସହ ମ୍ୟାପ ହୋଇଥିବା ଫୋଲ୍ଡରରେ ଏବେ ବି HolyArrs ଆପର ଫାଇଲ ଅଛି ଏବଂ ଫୋଲ୍ଡରଟି ଅନ୍ୟ ଜାଗାକୁ ଘୁଞ୍ଚାଯାଇନାହିଁ।",
+	"su":     "HolyArrs geus néangan dina /config, tapi konci utama teu kapanggih di dinya. Pariksa naha folder nu dipetakeun ka /config eusina berkas HolyArrs kénéh jeung teu dipindahkeun ka tempat séjén.",
 }
 
 // rightToLeft are the app languages written right to left.

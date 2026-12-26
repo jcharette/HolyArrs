@@ -610,6 +610,21 @@ func TestPhoneQueueRemoveKeepsFiles(t *testing.T) {
 	}
 }
 
+// A cut-off import that waits on its card refuses the remove and says why.
+func TestPhoneQueueRemoveCutOff(t *testing.T) {
+	r := newPhoneRig(t)
+	_, items := r.show("Lab Show", "4242", true, 1, func(k int) string { return pinDay(-k) })
+	slot := r.slotOf(items[0])
+	client := r.exec(`INSERT INTO downloaders (created_at, created_by, updated_at, updated_by, name, adapter, protocol, url) VALUES (?, '{}', ?, '{}', 'qb', 'qbittorrent', 'torrent', 'http://x')`, pinStamp, pinStamp)
+	dl := r.exec(`INSERT INTO downloads (created_at, created_by, updated_at, updated_by, downloader_id, slot_ids, external_id, progress, state, started_by)
+		VALUES (?, '{}', ?, '{}', ?, ?, 'abc123', 1, 'finished', '{}')`, pinStamp, pinStamp, client, fmt.Sprintf("[%d]", slot))
+	r.exec(`INSERT INTO imports (created_at, created_by, updated_at, updated_by, download_id, from_path, kind, mode, state) VALUES (?, '{}', ?, '{}', ?, '/x', 'show', 'auto', 'placing')`, pinStamp, pinStamp, dl)
+	r.exec(`UPDATE slots SET state = 'needs_a_decision', active_download_id = ? WHERE id = ?`, dl, slot)
+	if st, b := r.call("sonarr", "DELETE", "queue/"+itoa(dl*1000), ""); st != 409 || !strings.Contains(string(b), "Stop looking") {
+		t.Fatalf("on its card: %d %s", st, b)
+	}
+}
+
 // A download is this side's only when every Slot it holds is: one that
 // mixes an episode and a movie is refused on both sides.
 func TestPhoneQueueSideAllSlots(t *testing.T) {

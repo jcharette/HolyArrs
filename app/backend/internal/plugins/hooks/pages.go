@@ -57,24 +57,38 @@ func (h *Handlers) openPage(w http.ResponseWriter, r *http.Request) {
 	pl, pg := r.PathValue("plugin"), r.PathValue("page")
 	p, ok := h.Reg.page(pl, pg)
 	who, _ := webserver.From(r.Context())
-	if !ok || !h.Reg.granted(pl, "pages.add") || !h.mayOpen(who, pl, pg) {
+	if !ok || h.Viewer == nil || !h.Reg.granted(pl, "pages.add") || !h.mayOpen(who, pl, pg) {
 		webserver.Fail(w, http.StatusNotFound, "no such plugin page")
 		return
 	}
-	tok, until := h.pageToks.issue(pl, pg)
+	tok, until := h.pageToks.add(stream{plugin: pl, ref: pg, viewer: h.Viewer(r)})
 	webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"url": "/api/v1/plugin-page-files/" + tok + "/" + p.File, "expires": until})
 }
 
-// pageFile hands one file of a plugin page, fetched from the plugin.
+// pageFile hands one file of a plugin page, fetched from the plugin, while the
+// person who opened the page is signed in and may still open it.
 func (h *Handlers) pageFile(w http.ResponseWriter, r *http.Request) {
-	pl, ok := h.pageToks.owner(r.PathValue("token"))
-	if !ok || !h.Reg.granted(pl, "pages.add") {
+	at, ok := h.pageToks.open(r.PathValue("token"))
+	var who webserver.Caller
+	if ok {
+		who, ok = at.viewer()
+	}
+	pl := at.plugin
+	// A plugin that just started has not told its pages yet.
+	if _, there := h.Reg.page(pl, at.ref); !there {
+		ok = false
+	}
+	if !ok || !h.Reg.granted(pl, "pages.add") || !h.mayOpen(who, pl, at.ref) {
 		pageFailed(w, r, "this page has ended; open it again")
 		return
 	}
 	f := r.PathValue("path")
 	if !safeFile(f) {
 		pageFailed(w, r, "no such file")
+		return
+	}
+	if !h.mayLoad(who, pl, at.ref, f) {
+		pageFailed(w, r, "your account may not do this; ask the owner")
 		return
 	}
 	raw, err := h.Reg.Broker.Call(r.Context(), pl, Pages, "file", map[string]string{"path": f}, 10*time.Second)
@@ -90,8 +104,8 @@ func (h *Handlers) pageFile(w http.ResponseWriter, r *http.Request) {
 	// block its scripts, styles and pictures, and fonts and module scripts
 	// (CORS requests, Origin: null) need Allow-Origin. Opening these to any
 	// origin gives nothing away: the file is reached only through the
-	// short-lived token in the path, no cookie or session is read here, and
-	// the answer is the plugin's own page file, not anyone's data.
+	// short-lived token in the path, no cookie is read here, and the answer
+	// is the plugin's own page file.
 	w.Header().Set("Cross-Origin-Resource-Policy", "cross-origin")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Referrer-Policy", "no-referrer")
@@ -229,6 +243,22 @@ func (h *Handlers) mayOpen(who webserver.Caller, pl, pg string) bool {
 	return allow == "everyone" || allow == "admins" && who.Role == webserver.RoleAdmin
 }
 
+// mayLoad says whether who may load file f from the opened page pg: every file
+// of the plugin, except the start of another page they may not open.
+func (h *Handlers) mayLoad(who webserver.Caller, pl, pg, f string) bool {
+	other := false
+	for _, p := range h.Reg.Pages() {
+		if p.Plugin != pl || !strings.EqualFold(p.File, f) {
+			continue
+		}
+		if p.ID == pg || h.mayOpen(who, pl, p.ID) {
+			return true
+		}
+		other = true
+	}
+	return !other
+}
+
 // hasPages says whether pl holds pages.add and has a page who may open.
 func (h *Handlers) hasPages(who webserver.Caller, pl string) bool {
 	for _, p := range h.Reg.Pages() {
@@ -284,6 +314,6 @@ func (h *Handlers) play(w http.ResponseWriter, r *http.Request) {
 		webserver.Fail(w, http.StatusForbidden, err.Error())
 		return
 	}
-	tok, until := h.Reg.streams.issue(pl, strconv.FormatInt(in.FileID, 10))
+	tok, until := h.Reg.streams.add(stream{plugin: pl, ref: strconv.FormatInt(in.FileID, 10), person: who.UserID})
 	webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"url": "/api/v1/plugin-stream/" + tok, "expires": until})
 }

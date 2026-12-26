@@ -101,12 +101,14 @@
 		const r = report;
 		if (!r || !picked.length) return;
 		const ids = [...picked];
-		const warning = mountWarning(r) ? `${mountWarning(r)} ` : '';
+		// Files marked missing earlier count too: the drive may still be away.
+		const risk = atRisk(r) || r.still_mostly_gone;
+		const warning = risk ? `${mountWarning(r) || t('library.disk.mostlyGoneWarning')} ` : '';
 		void run(
 			warning + t('library.disk.confirmRemove', { n: n(ids.length) }),
 			t('library.disk.remove'),
 			async () => {
-				const done = await fixDisk(folderId, { remove: ids, mounted: atRisk(r) });
+				const done = await fixDisk(folderId, { remove: ids, mounted: risk });
 				done_(t('library.disk.removed', { n: n(done.removed) }), done);
 			},
 			true

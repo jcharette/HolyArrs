@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
@@ -169,6 +170,25 @@ func slotRefusedWhy(root, label string, plan []mediafiles.PlanStep, slotID int64
 	return why, ok
 }
 
+// slotWaitsWhy is slotRefusedWhy for a whole download, and also the reason of
+// a file named by the Slot's air day when several episodes aired then: it may
+// be this one, so a person picks and the episode is not searched again. An
+// episode that has a file keeps it and goes on looking for a better one.
+func slotWaitsWhy(root string, it mediafiles.Item, plan []mediafiles.PlanStep, sl mediafiles.Slot) (string, bool) {
+	if why, ok := slotRefusedWhy(root, refLabel(it), plan, sl.ID); ok || it.AirDay == nil || sl.FileID != nil {
+		return why, ok
+	}
+	for _, st := range plan {
+		if !st.Unmatched {
+			continue
+		}
+		if p := releasename.Parse(filepath.Base(st.SourceFile), releasename.Hints{Show: true}); p.Show != nil && p.Show.AirDate == *it.AirDay {
+			return episodeRefusedWhy(root, refLabel(it), st.Why), true
+		}
+	}
+	return "", false
+}
+
 // episodeRefusedWhy is the reason of an episode or track file the plan
 // refused for why: the path pair and the mount to check when the file was not
 // found and the download folder root is not there either. A file that was
@@ -232,10 +252,11 @@ func notPlacedWhy(root string, plan []mediafiles.PlanStep, res []mediafiles.Plac
 // again on its own, the way Sonarr and Radarr look at a blocked download
 // again on each pass: the files may not be there yet (a sync from a seedbox
 // still copying them in), the folder read was too slow, or the import gave
-// up on a passing fault. A permission, a setting or a match by hand waits
+// up on a passing fault. An import the disk had no room for is tried once
+// there is room (RoomAgain). A permission, a setting or a match by hand waits
 // for a person.
 func RetriesOnItsOwn(reason string) bool {
-	if FilesPending(reason) {
+	if FilesPending(reason) || NoRoom(reason) {
 		return true
 	}
 	switch reason {

@@ -108,7 +108,7 @@
 	.lib > :global(.icon:last-child) { margin-inline-start: auto; color: var(--text-muted); flex: none; align-self: center; }
 	.ic { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-text); }
 	.txt { display: block; min-width: 0; flex: 1; }
-	.txt strong { display: block; font: 600 15px/1.3 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.txt strong { display: block; font: 600 15px/1.3 var(--font-ui); overflow: clip visible; text-overflow: ellipsis; white-space: nowrap; }
 	.kind, .path, .free { display: block; margin-top: 2px; color: var(--text-muted); font: 400 13px/1.35 var(--font-ui); }
 	.path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono, monospace); font-size: 12px; }
 	.add { align-items: center; border-style: dashed; }

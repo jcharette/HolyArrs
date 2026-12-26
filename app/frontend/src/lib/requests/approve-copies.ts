@@ -21,11 +21,11 @@ export function copyKey(pills: QualityPill[], a: Pick<Ask, 'quality' | 'four_k'>
 	return pills.some((p) => p.key === id && p.extra) ? id : MAIN;
 }
 
-/** The other waiting requests for the same movie or show. */
+/** The other waiting requests for the same movie, or the same seasons of a show. One for other seasons is decided by itself. */
 export function siblings(a: Ask, asks: Ask[]): Ask[] {
 	if (a.kind === 'artist') return [];
 	const same = (b: Ask) => (a.tmdb_id ? b.tmdb_id === a.tmdb_id : !!a.ref && b.ref === a.ref);
-	return asks.filter((b) => b.id !== a.id && b.state === 'asked' && b.kind === a.kind && same(b));
+	return asks.filter((b) => b.id !== a.id && b.state === 'asked' && b.kind === a.kind && same(b) && sameParts(a, b));
 }
 
 /** The ticks: the main copy, then each copy kept apart. Empty when there is only the main copy to add. */
@@ -71,8 +71,7 @@ export function planApprove(o: {
 		const c = choice(key);
 		// The folder picked is for the main copy; 4K keeps its own folder unless it is the only one added.
 		const folderId = key === ticked[0] ? o.folderId : 0;
-		const parts = ask.id === o.ask.id || sameParts(o.ask, ask) ? o.base : { rulesId: 0, langs: [], note: '' };
-		out.push({ ask, mode: 'approve', opt: { ...parts, ...(c.quality ? { quality: c.quality } : {}), rulesId: c.rulesId, folderId } });
+		out.push({ ask, mode: 'approve', opt: { ...o.base, ...(c.quality ? { quality: c.quality } : {}), rulesId: c.rulesId, folderId } });
 	}
 	if (!out.length && unasked.length) {
 		const c = choice(unasked.shift()!);

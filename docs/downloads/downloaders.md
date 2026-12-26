@@ -108,7 +108,8 @@ HolyArrs files its downloads under this category and only follows that category.
 |---|---|
 | qBittorrent | Made for you if missing |
 | SABnzbd | Must exist first, under Config > Categories |
-| Transmission, Deluge | Stored as a label |
+| Transmission | Stored as a label |
+| Deluge | Stored as a label, in lower case. In HolyArrs, use only lower-case letters a to z, digits, `-`, `_` and `.` |
 | rTorrent | Stored as the label in `d.custom1`, shown in ruTorrent's Label column |
 | aria2 | A folder, not a label: aria2's download folder plus the category. Two apps that use the same folder name share those downloads |
 | NZBGet | Sent as the download category |
@@ -149,7 +150,7 @@ With no goal on the Indexer or the Downloader, a stopped qBittorrent torrent cou
 
 A torrent whose import was refused goes the same way once seeding is over, with its files, when **Remove failed downloads** is on. It is never removed before then, so a private tracker does not count it against you.
 
-**Also delete its files** deletes the downloaded files too. HolyArrs keeps them when your Library folder is inside the download (or the download is inside your Library), when the download is a whole save folder, or when another torrent in the same app uses the same files. Every removal shows in History.
+**Also delete its files** deletes the downloaded files too. HolyArrs keeps them when your Library folder is inside the download (or the download is inside your Library), when the download is a whole save folder, when another torrent in the same app uses the same files, or when they are HolyArrs's own files in its config folder. Downloads in a folder of their own there, like `/config/downloads`, are deleted as usual. Every removal shows in History.
 
 Any removal works this way, by hand or on its own: while another torrent in the same app (a cross-seed) still uses the files, they stay and History says why. Remove every copy at once to delete them. On the Downloads page, cross-seeds of the same files show as one row with a ×2 (or more) mark; its details list each tracker's torrent. A cross-seed twin in a second torrent app is not detected, so leave **Also delete its files** off if you cross-seed between apps.
 
@@ -157,7 +158,7 @@ This choice needs **HolyArrs can change this Downloader** on.
 
 ### Give up on dead torrents sooner
 
-Under **When downloads go wrong**, open **Advanced: stalled, dead and removed downloads**. Off by default. A torrent fails, and HolyArrs searches again, when it is stuck finding its files for longer than the minutes you set, or when it stays slower than the speed you set for the hours you set. Paused and queued time does not count.
+Under **When downloads go wrong**, open **Advanced: stalled, dead and removed downloads**. Off by default. A torrent fails, and HolyArrs searches again, when it is stuck finding its files for longer than the minutes you set, or when it stays slower than the speed you set for the hours you set. Paused and queued time does not count, and neither does time when the computer was asleep or HolyArrs or the Downloader was off. The speed check also starts over when two or more downloads that had already started all stood still for the **Stalled after** time, as with a VPN that dropped. A shorter outage counts as slow.
 
 With **Remove failed downloads from the Downloader** off, a torrent that timed out can start downloading again later and give you a second copy. When sending a replacement for a single movie or episode, HolyArrs checks that qBittorrent shows the new torrent in the same category. Only then does it pause the old torrent if it is still waiting for its file list or still stalled at the same progress with no data moving. You can start it again in qBittorrent. Nothing is deleted.
 

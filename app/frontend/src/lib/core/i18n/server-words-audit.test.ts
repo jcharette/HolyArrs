@@ -12,6 +12,16 @@ afterEach(() => {
 	lang.words = start.words;
 });
 
+describe('a genre inside a row title', () => {
+	it('is small where nouns are, and keeps its capital in German and Luxembourgish', () => {
+		for (const [code, more, title] of [['nn', 'Meir {genre}', 'Meir drama'], ['de', 'Mehr {genre}', 'Mehr Drama'], ['lb', 'Méi {genre}', 'Méi Drama']] as const) {
+			lang.value = code;
+			lang.words = { 'server.titles.more': more, 'server.metadata.drama': 'Drama' };
+			expect(serverWords('More drama'), code).toBe(title);
+		}
+	});
+});
+
 describe('feed monitoring warnings', () => {
 	const message = 'No turned-on Source watches its newest list, so new releases are found only by searches';
 	const status = `Sources: ${message}`;

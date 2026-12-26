@@ -24469,7 +24469,7 @@
                 }
               }
             },
-            "description": "Not the owner or not a password sign-in."
+            "description": "Not the owner or not a password sign-in; with use_plex, code reauth asks for the password again."
           }
         },
         "summary": "Find an old app's API key",
@@ -25115,7 +25115,7 @@
                 }
               }
             },
-            "description": "Not the owner or an admin, not a password sign-in, or a key without the admin scope."
+            "description": "Not the owner or an admin, not a password sign-in, or a key without the admin scope; when a key kept by Seerr would go to another address, code reauth asks for the password again."
           },
           "413": {
             "content": {
@@ -25215,7 +25215,7 @@
                 }
               }
             },
-            "description": "Not the owner or an admin, not a password sign-in, or a key without the admin scope."
+            "description": "Not the owner or an admin, not a password sign-in, or a key without the admin scope; when a key kept by Seerr would go to another address, code reauth asks for the password again."
           },
           "413": {
             "content": {
@@ -25351,7 +25351,7 @@
                 }
               }
             },
-            "description": "Not the owner or an admin, not a password sign-in, or a key without the admin scope."
+            "description": "Not the owner or an admin, not a password sign-in, or a key without the admin scope; when a key kept by Seerr would go to another address, code reauth asks for the password again."
           },
           "413": {
             "content": {
@@ -32478,7 +32478,7 @@
     },
     "/api/v1/search/suggest": {
       "get": {
-        "description": "The search field's live dropdown. Answers from the Library, the metadata server's suggest index (charted artists, albums and songs) and TMDB movies, shows and people; MusicBrainz is never asked. Each outside source has 700 ms; a slower one loses its rows. Ranked by 0.6 text match + 0.25 popularity + 0.15 have or asked, at most 3 of a kind and 8 in all. Kid limits apply: a Kid gets only Library titles they may see and no music. The words are not logged.",
+        "description": "The search field's live dropdown. Answers from the Library, the metadata server's suggest index (charted artists, albums and songs) and TMDB movies, shows and people; MusicBrainz is never asked. Each outside source has 700 ms; a slower one loses its rows. After 120 answers in a minute a person gets Library rows only for the rest of it, one answer at a time. Ranked by 0.6 text match + 0.25 popularity + 0.15 have or asked, at most 3 of a kind and 8 in all. Kid limits apply: a Kid gets only Library titles they may see and no music. The words are not logged.",
         "operationId": "searchSuggest",
         "parameters": [
           {
@@ -34014,7 +34014,7 @@
         "x-holyarrs-scope": "read"
       },
       "put": {
-        "description": "Owner only. Takes effect at once; open connections are closed so new ones use the change. The blocked and home-network rules still apply to each real destination.",
+        "description": "Owner only, with a recent password check in a browser. Takes effect at once; open connections are closed so new ones use the change. The blocked and home-network rules still apply to each real destination.",
         "operationId": "putProxy",
         "requestBody": {
           "content": {
@@ -34033,7 +34033,7 @@
                     "type": "string"
                   },
                   "password": {
-                    "description": "Send the mask (or leave it out) to keep the saved password; empty clears it.",
+                    "description": "Send the mask (or leave it out) to keep the saved password; empty clears it. With a saved password, a new type, host or port needs the password in the same request.",
                     "type": "string"
                   },
                   "port": {
@@ -34116,10 +34116,10 @@
             "description": "The proxy setting."
           },
           "400": {
-            "description": "Not a valid proxy."
+            "description": "Not a valid proxy, or the type, host or port changed and the saved password was not sent again."
           },
           "403": {
-            "description": "Only the owner may change the proxy."
+            "description": "Only the owner may change the proxy, with a recent password check, the first-run setup session or an API key with the admin scope; code reauth asks for the password again."
           }
         },
         "summary": "Save the app proxy",
@@ -34128,7 +34128,7 @@
         ],
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "settings",
-        "x-holyarrs-scope": "write"
+        "x-holyarrs-scope": "admin"
       }
     },
     "/api/v1/settings/release-gate": {
@@ -44094,7 +44094,7 @@
     }
   ],
   "x-holyarrs-scopes": {
-    "admin": "People, invites, ask limits, API keys, password and two-factor sign-in, sign-in settings, backups (list, download, restore) and the outside-service key settings: every route only the owner or an admin may use, the key and sign-in routes of My account, and every GET route not marked read. Making or promoting an admin also needs the control scope.",
+    "admin": "People, invites, ask limits, API keys, password and two-factor sign-in, sign-in settings, backups (list, download, restore), the app proxy and the outside-service key settings: every route only the owner or an admin may use, the key and sign-in routes of My account, and every GET route not marked read. Making or promoting an admin also needs the control scope.",
     "all": "Read, write and admin together (every route but the controls). Every key made before scopes existed holds this one.",
     "app": "A phone or TV app's sign-in (POST /api/v1/auth/app-tokens): the everyday routes its person may use (browse, search, ask, approve, messages, alerts, /live), never settings, people, sign-in security, the library or the system. An API key cannot be made with it.",
     "calendar_read": "The calendar feed at /api/v1/calendar.ics only, for calendar apps. A key with only this scope may also be sent in the address as ?key=.",

@@ -86,6 +86,34 @@ func TestReplaceTakenPutsTheFileBackWhenTheImportFails(t *testing.T) {
 	}
 }
 
+// The drive goes away after the file in the way was set aside on it: that file
+// stays listed, and the clean-up keeps it.
+func TestReplaceTakenListsTheFileWhenItsDriveGoesAway(t *testing.T) {
+	w, _, old := takenWorld(t)
+	ctx := context.Background()
+	mark(t, w.s, folderAt(t, w.s, w.lib))
+	var mount func()
+	im := &Importer{Store: w.s, Ops: Ops{Link: func(from, to string) error {
+		mount = unmount(t, w.lib)
+		if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
+			return err
+		}
+		return os.Link(from, to)
+	}}}
+	r, err := im.ReplaceTaken(ctx, w.slotID, w.dlID, domain.System)
+	if err != nil || r.Outcome != "refused" || mount == nil {
+		t.Fatalf("replace %+v %v", r, err)
+	}
+	mount()
+	held, err := database.Select[mediafiles.File](ctx, w.s.Read(), "files", "state = 'replaced' AND hold_unresolved = 1")
+	if err != nil || len(held) != 1 {
+		t.Fatalf("the file in the way is not listed: %+v %v", held, err)
+	}
+	if got, _ := os.ReadFile(filepath.Join(w.lib, filepath.FromSlash(held[0].RelativePath))); !bytes.Equal(got, old) {
+		t.Fatal("the file in the way is not where its row says")
+	}
+}
+
 func TestReplaceTakenRefusesLookOnlyAndKnownFiles(t *testing.T) {
 	w, target, old := takenWorld(t)
 	ctx := context.Background()

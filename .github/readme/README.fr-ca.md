@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Commanditaires"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.14: plus rapide avec les grandes bibliothèques, encore plus de l'application dans votre langue.** Les analyses, les importations et les Paramètres prennent bien moins de temps, les fichiers qui désignent une saison par son nom arrivent au bon épisode, et vous pouvez changer le film, la série ou l'artiste auquel un titre est associé. [Voir les nouveautés](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.15: vos fichiers restent en sécurité, et cinq nouvelles langues.** Si un déplacement ou un remplacement par une meilleure copie est interrompu en chemin, vous ne perdez plus de fichier. Les règles « Jamais regardé » comptent à partir du jour où le fichier est arrivé, et l'application parle maintenant aussi biélorusse, irlandais, luxembourgeois, maltais et norvégien nynorsk. [Voir les nouveautés](https://holyarrs.com/whats-new/)
 
 > Chaque affiche, bande-annonce et note dans ton HolyArrs vient d'un serveur que je fais rouler et que je paie moi-même, pour que ça reste gratuit pour tout le monde. Si HolyArrs a rendu ta soirée cinéma un peu plus agréable, un commanditaire garde les lumières allumées pour nous tous 💛
 >

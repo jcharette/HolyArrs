@@ -34,7 +34,7 @@
 	}
 	@media (max-width: 767px) { .ui-tabbar { display: flex; } }
 	.tab { flex: 1; min-width: 0; min-height: var(--tabbar, 56px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: var(--r-btn); color: var(--text); font: 500 11px/1.1 var(--font-ui); }
-	.tab span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.tab span:last-child { max-width: 100%; overflow: clip visible; text-overflow: ellipsis; white-space: nowrap; }
 	/* The bar is see-through, so the page behind can darken it: the active label keeps the text colour (4.5:1 on any page) and only its icon is red (3:1 is enough for an icon). */
 	.tab.active { color: var(--text); font-weight: 600; }
 	.tab.active :global(.icon) { color: var(--text); }

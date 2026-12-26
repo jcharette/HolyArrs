@@ -133,6 +133,9 @@ func TestLeftoverHoldReadsNamesLikeImport(t *testing.T) {
 			exec(t, f.fixture, `UPDATE items SET numbers = json_set(numbers, '$.absolute', 5) WHERE id = ?`, f.items["S02E01"])
 		}, []string{"S02E01"}},
 		{"air day", "", nil, []string{"S01E01"}},
+		{"air day of two episodes holds both", "", func(t *testing.T, f showFix) {
+			exec(t, f.fixture, `UPDATE items SET air_day = (SELECT air_day FROM items WHERE id = ?) WHERE id = ?`, f.items["S01E01"], f.items["S01E02"])
+		}, []string{"S01E01", "S01E02"}},
 		{"double episode", "Copper Valley S01E02E03 1080p", nil, []string{"S01E02", "S01E03"}},
 		{"whole season name holds nothing", "Copper Valley S01 1080p WEB", nil, nil},
 		{"no numbers holds nothing", "Copper Valley behind the scenes", nil, nil},

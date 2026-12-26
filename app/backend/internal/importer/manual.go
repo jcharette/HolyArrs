@@ -308,6 +308,7 @@ func (im *Importer) guessByHand(ctx context.Context, db *sql.DB, cache map[int64
 
 // ImportByHand imports the chosen items and returns one result each.
 func (im *Importer) ImportByHand(ctx context.Context, items []ByHandItem, by domain.Actor) ([]ByHandResult, error) {
+	defer byHandStarts()()
 	unlock := im.Store.LockFiles()
 	defer unlock()
 	db := im.Store.Read()
@@ -545,7 +546,7 @@ func (im *Importer) importOneByHand(ctx context.Context, db *sql.DB, ns mediafil
 		// there already, the same file or the same bytes, stays.
 		_, terr := os.Lstat(target)
 		started = time.Now()
-		res := place(mediafiles.PlanStep{SourceFile: src, TargetPath: target, Method: "hardlink"}, ops, time.Time{})
+		res := im.placeByHand(ctx, lf, held, mediafiles.PlanStep{SourceFile: src, TargetPath: target, Method: "hardlink"}, ops)
 		if res.Outcome != "placed" {
 			putBack()
 			r.Outcome, r.Error = res.Outcome, res.Error
@@ -626,11 +627,14 @@ func (im *Importer) recordByHand(ctx context.Context, r *ByHandResult, src, targ
 			word = info.AudioWord()
 		}
 		release += " [" + word + "]"
+	} else if r, _ := facts["resolution"].(string); r == "" || r == strconv.Itoa(p.Resolution.Value)+"p" {
+		// A file of another size than its name claims is judged by what it is.
+		mediafiles.RecordReleaseQuality(info, release, p)
 	}
 	var pr mediafiles.PickRules
 	ge := false
 	if database.Get(ctx, im.Store.Read(), "pick_rules", ver.PickRulesID, &pr) == nil {
-		ge, _ = mediafiles.ImportedFile(release, info, ver, ti, pr.Body)
+		ge, _ = mediafiles.ImportedFile(mediafiles.RecordedName(release, info), p.Group.Value, info, ver, ti, pr.Body)
 	}
 	state, why := mediafiles.SlotInLibrary, "imported by hand"
 	if !ge && mediafiles.SlotKept(sl, item.KeepUpToDate, ver.KeepUpToDate) {

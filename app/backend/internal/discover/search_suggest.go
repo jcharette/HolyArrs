@@ -155,6 +155,7 @@ type Suggest struct {
 	OpenShowAsk   func(ctx context.Context, ids map[string]string, me int64) (*requests.AskBrief, error)
 	// LookupShow finds one show by "<kind>:<id>" for a details source.
 	LookupShow func(ctx context.Context, id, source string) (metadata.Show, error)
+	limit      suggestLimit
 }
 
 // SuggestMusic is what live search asks the music module.
@@ -206,12 +207,21 @@ func (h *Suggest) searchSuggest(w http.ResponseWriter, r *http.Request) {
 		jobs++
 		go func() { results <- f(ctx) }()
 	}
-	if withMusic && h.MusicSuggest() != nil {
+	// Someone asking without end still gets the Library's own rows.
+	outside := h.limit.within(h.UserID(r), time.Now())
+	if !outside {
+		done, ok := h.limit.alone(r.Context(), h.UserID(r))
+		if !ok {
+			return
+		}
+		defer done()
+	}
+	if outside && withMusic && h.MusicSuggest() != nil {
 		run(func(ctx context.Context) []SuggestRow { return h.suggestMusicServer(ctx, r, q) })
 	}
 	// TMDB is the existing search's source. A Kid's lookups stay on the full
 	// results page, where their rating checks and lookup limit run.
-	if !kid && h.Metadata() != nil {
+	if outside && !kid && h.Metadata() != nil {
 		if want("movie") && on("movie") {
 			run(func(ctx context.Context) []SuggestRow { return h.suggestMovies(metadata.SearchContext(ctx, r), r, q) })
 		}

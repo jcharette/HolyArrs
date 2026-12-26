@@ -298,7 +298,10 @@ export function createWelcomeBring(ctx: any) {
 	$effect(() => {
 		const onReauth = () => {
 			// The import runs from Parts (one app) or Folders (after Bring my apps).
-			if (ctx.step === 'parts' || ctx.step === 'folders') importCheck = true;
+			if (ctx.step !== 'parts' && ctx.step !== 'folders') return;
+			// The server just said the check is too old; the page may still think it is fresh, and the box would stay shut.
+			session.s.localRecent = false;
+			importCheck = true;
 		};
 		window.addEventListener('holyarrs:reauth', onReauth);
 		return () => window.removeEventListener('holyarrs:reauth', onReauth);

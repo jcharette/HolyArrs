@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 )
 
 // waitingSlotsSQL picks the Slots in the JSON list ?2 (the download's
@@ -27,7 +29,8 @@ const unfilledSlotsSQL = `SELECT s.id FROM slots s WHERE s.id IN (SELECT value F
 // ImportSettled reports whether the newest import of the download is done
 // and nothing about it is still at work or waiting for a person: no import
 // planned, approved or placing, and no Slot of it importing or needing a
-// decision. A partly done import counts as settled once none of its
+// decision. An import cut short is not at work once no Slot points at the
+// download any more. A partly done import counts as settled once none of its
 // episodes still waits: a later import filled them, or the person
 // stopped wanting them. A failed import is settled once every Slot of it
 // was filled from elsewhere, removed or rejected, so its download is not
@@ -42,7 +45,8 @@ func ImportSettled(ctx context.Context, db *sql.DB, downloadID int64, slotIDs []
 			WHEN 'partly_done' THEN NOT EXISTS (`+waitingSlotsSQL+`)
 			WHEN 'failed' THEN json_array_length(?2) > 0 AND NOT EXISTS (`+unfilledSlotsSQL+`)
 			ELSE 0 END
-		AND NOT EXISTS (SELECT 1 FROM imports i WHERE i.download_id = ?1 AND i.state IN ('planned', 'waiting_for_you', 'approved', 'placing'))
+		AND NOT EXISTS (SELECT 1 FROM imports i WHERE i.download_id = ?1 AND (i.state IN ('planned', 'waiting_for_you')
+			OR i.state IN ('approved', 'placing') AND EXISTS (SELECT 1 FROM slots s WHERE s.active_download_id = ?1)))
 		AND NOT EXISTS (SELECT 1 FROM slots s WHERE s.active_download_id = ?1 AND s.state IN ('importing', 'needs_a_decision'))
 		AND NOT (json_array_length(?2) > 1 AND EXISTS (SELECT 1 FROM slots s WHERE s.active_download_id = ?1 AND s.state = 'downloading' AND s.id IN (SELECT value FROM json_each(?2)))), 0)`,
 		downloadID, slotList(slotIDs)).Scan(&ok)
@@ -68,23 +72,23 @@ func ImportRefused(ctx context.Context, db *sql.DB, downloadID int64, slotIDs []
 	return ok, err
 }
 
-// ImportRunning reports whether HolyArrs is placing the download's files
-// right now: an import approved or placing, or a Slot of it importing.
-func ImportRunning(ctx context.Context, db *sql.DB, downloadID int64) (bool, error) {
-	var ok bool
-	err := db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM imports WHERE download_id = ?1 AND state IN ('approved', 'placing'))
-		OR EXISTS (SELECT 1 FROM slots WHERE active_download_id = ?1 AND state = 'importing')`, downloadID).Scan(&ok)
-	return ok, err
-}
-
-// ImportsAtWork counts imports placing files right now and Slots importing;
-// an in-app update waits until both are zero.
-func ImportsAtWork(ctx context.Context, db *sql.DB) (int, error) {
-	var n int
-	err := db.QueryRowContext(ctx, `SELECT
-		(SELECT COUNT(*) FROM imports WHERE state = 'placing') +
-		(SELECT COUNT(*) FROM slots WHERE state = 'importing')`).Scan(&n)
-	return n, err
+// ImportRunning reports whether HolyArrs is placing the download's files: its
+// import Job runs, a Slot of it is importing, or an import of it was cut
+// short and a Slot still waits for this download. An import cut short that no
+// Slot waits for any more (its retry was refused, the person stopped looking,
+// or the Slot got its file elsewhere) never goes on, although its row stays
+// placing. onCard says it was cut short and waits on a card instead: until
+// the holding clean-up does, only another try brings back an old copy it set
+// aside.
+func ImportRunning(ctx context.Context, db *sql.DB, downloadID int64) (running, onCard bool, err error) {
+	if running, err = jobs.RunningFor(ctx, db, "import_download", []int64{downloadID}); running || err != nil {
+		return running, false, err
+	}
+	err = db.QueryRowContext(ctx, `WITH cut AS (SELECT EXISTS (SELECT 1 FROM imports WHERE download_id = ?1 AND state IN ('approved', 'placing')) AS short)
+		SELECT COALESCE(max(s.state = 'importing' OR cut.short AND s.state IN ('downloading', 'stalled')), 0),
+			COALESCE(max(cut.short AND s.state = 'needs_a_decision'), 0)
+		FROM slots s, cut WHERE s.active_download_id = ?1`, downloadID).Scan(&running, &onCard)
+	return running, onCard, err
 }
 
 // CleanupWaiting lists, per download whose newest import is partly done or failed,

@@ -102,6 +102,8 @@ A new Quality Rules entry needs a complete `body`. Make the rules in the app, th
 - What HolyArrs lacks is added. What differs is changed to match the file.
 - Nothing is removed. Delete an entry in the app, and also from the file, or the next start adds it again.
 - A field you leave out keeps its saved value.
+- When a proxy password is saved, a `proxy` block with another type, host or port needs the `password` too. Without it the change is refused and logged. HolyArrs still starts and keeps the old proxy.
+- A proxy that stopped working can also stop Plex or single sign-on. An owner who signs in only that way can turn it off here: set `settings.proxy.type` to `""` and restart. This also clears the proxy password. Then remove the block, or every start turns the proxy off again.
 - If a media server has several path pairs, put all of them in the file: the first as `path_from` and `path_to`, the others under `extra_path_mappings`. A file with only one pair replaces the first pair in the app. The entry is refused, and the log says why, if the app has the same HolyArrs path in a later pair, or if the pair in the file is blank while the app has several.
 - A change made in the app to something the file names is undone at the next start.
 - A renamed entry is a new one. Remove the old one in the app.

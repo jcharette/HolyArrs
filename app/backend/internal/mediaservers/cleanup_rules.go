@@ -19,6 +19,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/parts"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
@@ -29,7 +30,8 @@ import (
 // (Recently deleted), so a mistake can be undone. A rule never picks a
 // title marked Keep, one with a protected copy, one still downloading, one
 // somebody asked for that is not available yet, or one added today; and a
-// watch condition never matches a title nobody has watch data for.
+// watch condition never matches a title nobody has watch data for. A title
+// already on the list stays there when a new file comes, and waits again.
 
 // KindCleanupRules is the daily run of the clean-up rules.
 const KindCleanupRules = "cleanup_rules"
@@ -94,7 +96,9 @@ type CleanupConditions struct {
 	FinishedBy *FinishedBy `json:"finished_by,omitempty"`
 	// LastWatchedDays: somebody watched it, last at least this many days ago.
 	LastWatchedDays *int `json:"last_watched_days,omitempty"`
-	// AddedUnwatchedDays: added at least this many days ago and never watched.
+	// AddedUnwatchedDays: never watched, and its file (a show's first episode
+	// file) arrived at least this many days ago; time spent waiting for a
+	// file does not count.
 	AddedUnwatchedDays *int `json:"added_unwatched_days,omitempty"`
 	// AskedBy: one of these people asked for it.
 	AskedBy []int64 `json:"asked_by,omitempty"`
@@ -354,7 +358,8 @@ func (c *Cleanup) Run(ctx context.Context, by domain.Actor) (CleanupRunResult, e
 		}
 		var picked []CleanupMatch
 		for _, m := range evaluate(r, snap, now) {
-			if m.Skip == "" {
+			// A listed title stays when a new file comes: people were shown its date.
+			if _, listed := marks[m.TitleID]; m.Skip == "" || listed && m.Skip == "added_today" {
 				picked = append(picked, m)
 			}
 		}
@@ -396,7 +401,10 @@ func (c *Cleanup) Run(ctx context.Context, by domain.Actor) (CleanupRunResult, e
 			old, had := marks[id]
 			mk := cleanupMark{TitleID: id, RuleID: r.ID, Why: m.Why, Bytes: m.Bytes, MarkedAt: now, LeavesAt: now.AddDate(0, 0, r.GraceDays)}
 			if had {
-				mk.MarkedAt, mk.LeavesAt = old.MarkedAt, old.LeavesAt
+				if m.Skip != "" { // a new file: the wait starts again, for a day at least
+					old.MarkedAt, r.GraceDays = now, max(r.GraceDays, 1)
+				}
+				mk.MarkedAt, mk.LeavesAt = old.MarkedAt, stillLeaves(old.MarkedAt, old.LeavesAt, r.GraceDays)
 			} else {
 				res.Marked++
 				newNames = append(newNames, m.Name)
@@ -415,7 +423,7 @@ func (c *Cleanup) Run(ctx context.Context, by domain.Actor) (CleanupRunResult, e
 		sort.Strings(newNames)
 		c.event(ctx, by, domain.EventCleanupMarked, fmt.Sprintf("%d titles are leaving soon", res.Marked), map[string]any{"titles": newNames})
 	}
-	c.removeDue(ctx, by, marks, held, byID, now, &res)
+	c.removeDue(ctx, by, marks, held, byID, snap, now, &res)
 	c.label(ctx, marks, byID)
 	if err := c.runEpisodes(ctx, by, rules, epMarks, snap, now, &res); err != nil {
 		return res, err
@@ -423,12 +431,52 @@ func (c *Cleanup) Run(ctx context.Context, by domain.Actor) (CleanupRunResult, e
 	return res, nil
 }
 
+// stillLeaves is when something already on Leaving soon goes, now that its
+// rule waits graceDays: a longer wait (the rule was changed, or another rule
+// picks it now) counts from the day it was marked and moves it later. A
+// shorter one never moves it earlier: people were shown the first date, and
+// it could already be past, so the title would go with no warning.
+func stillLeaves(marked, leaves time.Time, graceDays int) time.Time {
+	if at := marked.AddDate(0, 0, graceDays); at.After(leaves) {
+		return at
+	}
+	return leaves
+}
+
+// foldersThere caches importer.FolderThere per Library folder, so a share
+// that is not mounted is looked at and logged once instead of per title, and
+// before a delete takes the file lock. The delete itself looks at each file
+// (library.RemoveChoice.InSight).
+func (c *Cleanup) foldersThere(ctx context.Context) func(folders []int64) bool {
+	away := map[int64]bool{}
+	return func(folders []int64) bool {
+		return !slices.ContainsFunc(folders, func(id int64) bool {
+			if _, done := away[id]; !done {
+				var lf mediafiles.LibraryFolder
+				err := database.Get(ctx, c.Store.Read(), "library_folders", id, &lf)
+				if err == nil {
+					err = importer.FolderThere(ctx, c.Store.Read(), lf)
+				}
+				if away[id] = err != nil; err != nil {
+					log.Printf("clean-up rules: library folder %q waits: %v", lf.Label, err)
+				}
+			}
+			return away[id]
+		})
+	}
+}
+
 // removeDue deletes the marked titles whose wait is over, oldest first,
 // within the run's limits.
-func (c *Cleanup) removeDue(ctx context.Context, by domain.Actor, marks map[int64]cleanupMark, held map[int64]bool, rules map[int64]CleanupRule, now time.Time, res *CleanupRunResult) {
+func (c *Cleanup) removeDue(ctx context.Context, by domain.Actor, marks map[int64]cleanupMark, held map[int64]bool, rules map[int64]CleanupRule, snap *cleanupSnap, now time.Time, res *CleanupRunResult) {
 	if c.Remove == nil {
 		return
 	}
+	foldersOf := map[int64][]int64{}
+	for _, t := range snap.titles {
+		foldersOf[t.ID] = t.Folders
+	}
+	okFolder := c.foldersThere(ctx)
 	var due []cleanupMark
 	for _, m := range marks {
 		if !m.LeavesAt.After(now) && !held[m.TitleID] {
@@ -449,7 +497,10 @@ func (c *Cleanup) removeDue(ctx context.Context, by domain.Actor, marks map[int6
 		if ctx.Err() != nil {
 			return
 		}
-		_, err := c.Remove(ctx, m.TitleID, library.RemoveChoice{DeleteFiles: true, NeverAdd: rules[m.RuleID].NeverAdd}, true, by)
+		if !okFolder(foldersOf[m.TitleID]) {
+			continue // leave for the next run while its folder can't be trusted (#3009)
+		}
+		_, err := c.Remove(ctx, m.TitleID, library.RemoveChoice{DeleteFiles: true, NeverAdd: rules[m.RuleID].NeverAdd, OnlyFolder: rules[m.RuleID].LibraryFolderID, InSight: true}, true, by)
 		if err != nil {
 			log.Printf("clean-up rules: title %d: %v", m.TitleID, err)
 			continue
@@ -632,7 +683,11 @@ func evaluate(r CleanupRule, s *cleanupSnap, now time.Time) []CleanupMatch {
 		if !ok {
 			continue
 		}
-		out = append(out, CleanupMatch{TitleID: t.ID, Kind: t.Kind, Name: t.Name, Year: t.Year, Bytes: t.Bytes, Why: why, Skip: skipWhy(t, s, now)})
+		skip := skipWhy(t, s, now)
+		if (skip == "" || skip == "added_today") && r.LibraryFolderID != nil && slices.ContainsFunc(t.Folders, func(f int64) bool { return f != *r.LibraryFolderID }) {
+			skip = "other_folder" // deleting the title would take its copy in another folder too
+		}
+		out = append(out, CleanupMatch{TitleID: t.ID, Kind: t.Kind, Name: t.Name, Year: t.Year, Bytes: t.Bytes, Why: why, Skip: skip})
 	}
 	return out
 }

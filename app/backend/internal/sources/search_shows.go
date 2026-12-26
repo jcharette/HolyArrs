@@ -625,6 +625,7 @@ func (s *Searcher) pickShow(ctx context.Context, all []found, vs []mediafiles.Ve
 		return x.Rank < y.Rank
 	})
 	taken := map[int64]bool{}
+	picked := map[int64]int{} // by Source, those not held: a held one is not sent yet
 	var out []showPick
 	for _, i := range order {
 		clash := false
@@ -637,7 +638,7 @@ func (s *Searcher) pickShow(ctx context.Context, all []found, vs []mediafiles.Ve
 		if s.noDownloader(ctx, all[i].item.Protocol, &vs[i]) {
 			continue
 		}
-		if over, why := s.overGrabLimit(ctx, all[i].src, now); over && !all[i].taken {
+		if over, why := s.overGrabLimit(ctx, all[i].src, now, picked[all[i].src.ID]); over && !all[i].taken {
 			vs[i].Outcome = "passed_over"
 			vs[i].Reasons = append(vs[i].Reasons, mediafiles.Reason{Step: "rank", Rule: "source_limit", Effect: "rank", Detail: why})
 			continue
@@ -646,6 +647,8 @@ func (s *Searcher) pickShow(ctx context.Context, all []found, vs []mediafiles.Ve
 		vs[i].Outcome = "chosen"
 		if held {
 			vs[i].Outcome = "held"
+		} else if !all[i].taken { // a taken one is counted in the store already
+			picked[all[i].src.ID]++
 		}
 		for _, id := range vs[i].SlotIDs {
 			taken[id] = true

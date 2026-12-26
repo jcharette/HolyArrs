@@ -504,13 +504,13 @@ func (m *Mover) undoOne(ctx context.Context, x madeRow, by domain.Actor) (string
 			if json.Unmarshal([]byte(x.after), &baseline) != nil || baseline.UserID <= 0 || baseline.AskedAt == "" || baseline.UserFingerprint == "" {
 				return ResKept, keptUnknown
 			}
-			return del(` AND state IN ('asked', 'approved')
+			return del(` AND (state IN ('asked', 'approved') OR state = 'available' AND ? = 'available')
 				AND (SELECT count(*) FROM ask_people WHERE ask_id = asks.id) = 1
 				AND EXISTS (SELECT 1 FROM ask_people WHERE ask_id = asks.id AND user_id = ? AND asked_at = ? AND counted = 0)
 				AND EXISTS (SELECT 1 FROM users WHERE id = ? AND created_at = ?)
 				AND NOT EXISTS (SELECT 1 FROM move_made mm JOIN moves mv ON mv.id = mm.move_id
 					WHERE mm.what = 'ask_claim' AND mm.row_id = asks.id AND mv.state != 'undone' AND mm.move_id != ?)`,
-				"another person joined this ask or its ownership changed since, so it stays", baseline.UserID, baseline.AskedAt, baseline.UserID, baseline.UserFingerprint, x.move)
+				"another person joined this ask or its ownership changed since, so it stays", baseline.State, baseline.UserID, baseline.AskedAt, baseline.UserID, baseline.UserFingerprint, x.move)
 		case "user":
 			return del(" AND state = 'disabled' AND password_hash = '' AND role != 'owner' AND NOT EXISTS (SELECT 1 FROM sessions WHERE user_id = users.id)",
 				"this person was turned on since, so they stay")

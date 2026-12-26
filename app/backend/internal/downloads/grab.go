@@ -603,7 +603,7 @@ func packEpisodes(ctx context.Context, db *sql.DB, slotID int64) ([]packEp, stri
 		order = mediafiles.OrderAired
 	}
 	rows, err := db.QueryContext(ctx, `SELECT i.id, COALESCE(json_extract(i.numbers, '$.episode'), 0), COALESCE(json_extract(i.numbers, '$.absolute'), 0),
-		COALESCE(i.air_day, ''), COALESCE(s.id, 0) FROM items i LEFT JOIN slots s ON s.item_id = i.id AND s.version_id = ?
+		COALESCE(i.air_day, ''), COALESCE(i.name, ''), COALESCE(s.id, 0) FROM items i LEFT JOIN slots s ON s.item_id = i.id AND s.version_id = ?
 		WHERE i.title_id = ? AND i.kind = 'episode' AND i.dropped_at IS NULL AND json_extract(i.numbers, '$.season') IS ?`, versionID, titleID, season)
 	if err != nil {
 		return nil, "", err
@@ -612,7 +612,7 @@ func packEpisodes(ctx context.Context, db *sql.DB, slotID int64) ([]packEp, stri
 	var out []packEp
 	for rows.Next() {
 		e := packEp{ref: mediafiles.EpisodeRef{Season: int(season.Int64)}}
-		if err := rows.Scan(&e.ref.ItemID, &e.ref.Episode, &e.ref.Absolute, &e.ref.AirDay, &e.slotID); err != nil {
+		if err := rows.Scan(&e.ref.ItemID, &e.ref.Episode, &e.ref.Absolute, &e.ref.AirDay, &e.ref.Name, &e.slotID); err != nil {
 			return nil, "", err
 		}
 		out = append(out, e)

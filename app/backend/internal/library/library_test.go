@@ -122,7 +122,7 @@ func TestAddMovieRefusesUnusableFolder(t *testing.T) {
 	s := open(t)
 	ctx := context.Background()
 	lf := addFolder(t, s)
-	if err := os.Remove(lf.Path); err != nil {
+	if err := os.RemoveAll(lf.Path); err != nil {
 		t.Fatal(err)
 	}
 	var fe *FolderError
@@ -232,7 +232,7 @@ func TestFolderChecksAndCRUD(t *testing.T) {
 	_ = os.RemoveAll(inner)
 	gone := t.TempDir()
 	g, _ := AddFolder(ctx, s, FolderInput{Path: gone, Kind: "music"}, nil, domain.System)
-	_ = os.Remove(gone)
+	_ = os.RemoveAll(gone)
 	got, changed, err := RecheckFolder(ctx, s, g.ID, nil, domain.System, false)
 	if err != nil || !changed || got.Health != "missing" {
 		t.Fatalf("recheck %+v %v %v", got, changed, err)

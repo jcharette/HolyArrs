@@ -116,14 +116,14 @@ func (a *Auth) getSettings(w http.ResponseWriter, r *http.Request) {
 		"plex_owner":            a.plexOwner(ctx),
 		keyAllowedHosts:         a.savedHostList(),
 		// For the skip card: the address this browser shows up as, listed
-		// networks that look like a container gateway, and whether a proxy
+		// addresses that many devices share, and whether a proxy
 		// in front is not trusted (then the skip never applies).
 		"seen_address":     seen,
-		"gateway_networks": gatewayNets(nets, seen),
+		"gateway_networks": gatewayNets(nets),
 		"proxy_untrusted":  untrusted,
-		// The seen address is this container's own gateway: every visitor
-		// arrives as it, so it counts only when listed.
-		"seen_gateway": ownGateway(parseHostIP(seen)),
+		// Many devices arrive as the seen address, so it counts only when
+		// that one address is listed.
+		"seen_gateway": sharedAddress(parseHostIP(seen)),
 	})
 }
 

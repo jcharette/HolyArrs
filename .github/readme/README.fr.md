@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.14: plus rapide avec les grandes bibliothèques, davantage de l'app dans votre langue.** Les analyses, les imports et les Paramètres prennent bien moins de temps, les fichiers qui désignent une saison par son nom arrivent sur le bon épisode, et vous pouvez changer le film, la série ou l'artiste auquel un titre est associé. [Quoi de neuf](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.15: vos fichiers restent en sécurité, et cinq nouvelles langues.** Un déplacement ou un remplacement par une meilleure copie interrompu en cours de route ne vous fait plus perdre de fichier. Les règles « Jamais vu » comptent à partir du jour où le fichier est arrivé, et l'app parle maintenant aussi biélorusse, irlandais, luxembourgeois, maltais et norvégien nynorsk. [Quoi de neuf](https://holyarrs.com/whats-new/)
 
 > Chaque affiche, bande-annonce et note de ton HolyArrs vient d'un serveur que je fais tourner et que je paie moi-même, pour qu'il reste gratuit pour tout le monde. Si HolyArrs a rendu ta soirée film un peu meilleure, un sponsor garde la lumière allumée pour nous tous 💛
 >

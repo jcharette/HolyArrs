@@ -340,8 +340,9 @@ func (s *Service) decideAsk(ctx context.Context, id int64, by Person, opt Approv
 }
 
 // approveAddLimit is how long adding an approved title may take. A lookup the
-// metadata server has not kept yet can take half a minute.
-const approveAddLimit = 2 * time.Minute
+// metadata server has not kept yet can take half a minute, and a large
+// Library folder on a busy disk minutes to list.
+const approveAddLimit = 5 * time.Minute
 
 // ErrNotAddedSlow answers an approval whose title could not be added because
 // the metadata server did not answer in time.

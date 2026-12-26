@@ -143,6 +143,38 @@ func TestGrabPackWindowFetchesOnlyTheWindow(t *testing.T) {
 	}
 }
 
+// Two episodes of the season aired on one day: the pack's file that names one
+// of them is that one's.
+func TestGrabPackWindowSameDayFilesByName(t *testing.T) {
+	w, m, slots := packWindowWorld(t, true)
+	if err := w.s.Write(context.Background(), func(tx *sql.Tx) error {
+		_, err := tx.Exec(`UPDATE items SET air_day = CASE json_extract(numbers, '$.episode') WHEN 1 THEN '2026-03-13' WHEN 4 THEN '2026-03-15' ELSE '2026-03-14' END,
+			name = 'Guest ' || CASE json_extract(numbers, '$.episode') WHEN 1 THEN 'One' WHEN 2 THEN 'Two' WHEN 3 THEN 'Three' ELSE 'Four' END WHERE kind = 'episode'`)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for i, n := range []string{"13", "14.Guest.Three", "14.Guest.Two", "15"} {
+		w.fake.files[hash][i]["name"] = "Lab.Show.S01.1080p/Lab.Show.2026.03." + n + ".1080p.WEB.H264-GRP.mkv"
+	}
+	id, err := m.Grab(context.Background(), w.slotID, w.relID, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	on := map[int]int64{}
+	for _, f := range w.download(t, id).PackFiles {
+		if len(f.Slots) != 1 {
+			t.Fatalf("pack file %+v", f)
+		}
+		if f.On {
+			on[f.I] = f.Slots[0]
+		}
+	}
+	if len(on) != 2 || on[0] != slots[0] || on[2] != slots[1] {
+		t.Fatalf("fetched %v, want file 0 for %d and file 2 for %d", on, slots[0], slots[1])
+	}
+}
+
 func TestGrabPackWindowFailureRemovesAndNeverStarts(t *testing.T) {
 	w, m, slots := packWindowWorld(t, true)
 	w.fake.prioFails = true

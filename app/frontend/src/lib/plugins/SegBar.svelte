@@ -81,7 +81,7 @@
 </div>
 
 <style>
-	.segbar { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; padding: 0 1px 2px; overflow: hidden; }
+	.segbar { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; margin-top: -2px; padding: 2px 1px; overflow: hidden; }
 	.segbar > .addon-seg { flex: none; }
 	.dlabel { flex: none; color: var(--text-muted); font: 600 11px/1.2 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; }
 	.spick { width: 100%; min-width: 0; }

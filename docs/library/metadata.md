@@ -74,6 +74,10 @@ To leave your install out of the install count, turn off **Count this install** 
 
 Every outside address HolyArrs contacts, and how your own TMDB key changes what goes where, is in [Outside addresses](../run/outside-hosts.md).
 
+## Names in your language
+
+Movie and show names and synopses follow the language each person uses HolyArrs in. They come from TMDB. Where TMDB has no text in a language, HolyArrs shows the English one. That happens a lot in smaller languages, such as Irish, Kurdish or Lao. TMDB has no Cebuano, so names stay English there. TMDB has one Norwegian for both written forms, so in Nynorsk you see its Norwegian text.
+
 ## Use your own title
 
 On a movie or show's **Library** tab, press **Change** next to **Your title**. HolyArrs shows your name everywhere; searches and other apps still use the original. Files keep their names until you rename them.

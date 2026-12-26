@@ -35,7 +35,7 @@ Keep the body and `ETag` from `GET /api/v1/home` for the same signed-in person a
 | `calendar_read` | Only the calendar feed, `/api/v1/calendar.ics`. A key with only this scope may be sent as `?key=` |
 | `read` | The read routes, health feed included |
 | `write` | Changes, except admin routes and controls |
-| `admin` | People, invites, ask limits, API keys, passwords and two-factor, sign-in settings, restore |
+| `admin` | People, invites, ask limits, API keys, passwords and two-factor, sign-in settings, the outgoing proxy, restore |
 | `control` | Part switches, stages, linked apps, restart and shut down |
 | `all` | `read`, `write` and `admin`. Not `control` |
 

@@ -28,6 +28,10 @@
 	// The server's stand-in for a saved secret; sending it back keeps the secret.
 	const MASK = '•'.repeat(8);
 	const on = $derived(form.type !== '');
+	// The saved password stays with its proxy: another type, host or port needs it typed again. Case, spaces and IPv6 brackets don't count, as on the server.
+	const address = (p: Proxy) => JSON.stringify([p.type, p.host.trim().replace(/^\[|\]$/g, '').toLowerCase(), Number(p.port)]);
+	const moved = $derived(saved !== null && address(saved) !== address(form));
+	const passwordHint = $derived(!passwordSaved || form.username === '' ? undefined : moved ? t('settings.thisApp.proxyPasswordAgain') : t('settings.thisApp.proxyPasswordKept'));
 	const changed = $derived(saved !== null && JSON.stringify(saved) !== JSON.stringify(form));
 
 	async function load() {
@@ -52,7 +56,8 @@
 			take(p);
 			toasts.push(p.type ? t('settings.thisApp.proxySaved') : t('settings.thisApp.proxyOffSaved'), 'ok');
 		} catch (e) {
-			err = message(e);
+			// The page asks for the HolyArrs password itself; the edits stay here for the next Save.
+			if (!(e instanceof ApiError && e.body.code === 'reauth')) err = message(e);
 		} finally {
 			busy = false;
 		}
@@ -92,7 +97,7 @@
 					<Field id="proxy-user" label={t('settings.thisApp.proxyUser')}>
 						<input id="proxy-user" class="input mono" bind:value={form.username} autocomplete="off" spellcheck="false" maxlength="255" />
 					</Field>
-					<Field id="proxy-pass" label={t('settings.thisApp.proxyPasswordLabel')} hint={passwordSaved ? t('settings.thisApp.proxyPasswordKept') : undefined}>
+					<Field id="proxy-pass" label={t('settings.thisApp.proxyPasswordLabel')} hint={passwordHint}>
 						<input id="proxy-pass" class="input mono" type="password" bind:value={form.password} autocomplete="new-password" spellcheck="false" maxlength="255" />
 					</Field>
 				</div>

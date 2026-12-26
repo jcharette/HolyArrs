@@ -101,7 +101,7 @@ func canLink(from, to string) (bool, string) {
 	_ = src.Close()
 	defer os.Remove(src.Name())
 	dst := filepath.Join(to, filepath.Base(src.Name()))
-	if err := os.Link(src.Name(), dst); err != nil {
+	if err := linkFile(src.Name(), dst); err != nil {
 		return false, fmt.Sprintf("no hardlinks from %s (files will be copied)", from)
 	}
 	_ = os.Remove(dst)
@@ -395,6 +395,9 @@ func AddFolder(ctx context.Context, s *database.Store, in FolderInput, downloadP
 		}
 		return nil
 	})
+	if err == nil && !lf.LookOnly && h.Usable() {
+		markDrive(ctx, s, lf, importer.MarkFolder)
+	}
 	return lf, err
 }
 
@@ -478,6 +481,8 @@ type FolderChange struct {
 	// Process is what a plugin changes in each new file after import
 	// (held back).
 	Process *mediafiles.ProcessRecipe `json:"process_recipe"`
+	// ThisDrive: a person says the drive at the path now is the right one.
+	ThisDrive bool `json:"this_drive"`
 }
 
 // UpdateFolder changes a Library folder's label, default Pick rules (id 0
@@ -557,6 +562,12 @@ func UpdateFolder(ctx context.Context, s *database.Store, id int64, c FolderChan
 		}
 		return stopKeepingLookOnly(tx, id)
 	})
+	if err == nil && c.LookOnly != nil && !lf.LookOnly && CheckFolder(lf.Path, nil).Usable() {
+		markDrive(ctx, s, lf, importer.MarkFirst)
+	}
+	if err == nil && c.ThisDrive {
+		err = useThisDrive(ctx, s, lf)
+	}
 	return lf, err
 }
 
@@ -600,14 +611,18 @@ func freeLabel(all []mediafiles.LibraryFolder, kind, label string, skip int64, n
 // DeleteFolder removes a Library folder no title in the Library uses. Titles
 // deleted from the Library stay in History; their Version and File rows on
 // this folder go with it, unless deleted files there can still be restored.
-// Nothing on disk is touched.
+// Nothing on disk is touched but the marker file HolyArrs put there.
 func DeleteFolder(ctx context.Context, s *database.Store, id int64) error {
 	// Holding a file or restoring one waits, so nothing restorable lands
 	// in the folder between the check and the delete.
 	unlock := s.LockFiles()
 	defer unlock()
-	return s.Write(ctx, func(tx *sql.Tx) error {
-		var root string
+	marker, err := mediafiles.FolderMarker(ctx, s.Read(), id)
+	if err != nil {
+		return err
+	}
+	var root string
+	err = s.Write(ctx, func(tx *sql.Tx) error {
 		if err := tx.QueryRow("SELECT path FROM library_folders WHERE id = ?", id).Scan(&root); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				return database.ErrNotFound
@@ -699,19 +714,23 @@ func DeleteFolder(ctx context.Context, s *database.Store, id int64) error {
 			WHERE EXISTS (SELECT 1 FROM json_each(folder_ids) WHERE value = ?)`, id, id)
 		return err
 	})
+	if err == nil {
+		importer.DropMarker(root, marker)
+	}
+	return err
 }
 
 // RecheckFolder checks one Library folder and stores the outcome. changed is
 // true when its health or reason moved. quick only reads: a folder last
 // found ok or without hardlinks keeps that health and its "last checked"
 // time, and only its free space is read again (no probe files, so a
-// sleeping disk is not written to). A folder never checked, or last found
+// sleeping disk is not written to; only a marker that is gone is made again). A folder never checked, or last found
 // missing or not writable, gets the full test anyway.
 func RecheckFolder(ctx context.Context, s *database.Store, id int64, downloadPaths []string, by domain.Actor, quick bool) (lf mediafiles.LibraryFolder, changed bool, err error) {
 	if err := database.Get(ctx, s.Read(), "library_folders", id, &lf); err != nil {
 		return lf, false, err
 	}
-	if quick && !lf.LookOnly && lf.HealthCheckedAt != nil && (lf.Health == "ok" || lf.Health == "no_hardlink") {
+	if quick && !lf.LookOnly && lf.HealthCheckedAt != nil && (lf.Health == "ok" || lf.Health == "no_hardlink") && keptDrive(ctx, s, lf) {
 		if st, serr := os.Stat(lf.Path); serr == nil && st.IsDir() {
 			free := importer.FreeSpace(lf.Path)
 			reason := freeSpaceReason(lf.HealthReason, free)
@@ -731,6 +750,7 @@ func RecheckFolder(ctx context.Context, s *database.Store, id int64, downloadPat
 		h = checkLookOnly(lf.Path)
 	} else {
 		h = CheckFolder(lf.Path, LinkPaths(ctx, s.Read(), lf.Path, downloadPaths, TagsFromFolder(lf)))
+		h = checkDrive(ctx, s, lf, h)
 	}
 	changed = h.State != lf.Health || h.Reason != lf.HealthReason
 	now := time.Now().UTC()

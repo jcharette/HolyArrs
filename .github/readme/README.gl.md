@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Patrocinadores"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.14: máis rápido con bibliotecas grandes, máis partes da app no teu idioma.** As novas análises, as importacións e Axustes tardan moito menos, os ficheiros que nomean unha tempada polo seu nome van parar ao episodio correcto, e podes cambiar con que película, serie ou artista coincide un título. [Mira as novidades](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.15: os teus ficheiros están a salvo, e cinco idiomas novos.** Se un traslado ou o cambio por unha copia mellor se corta á metade, xa non perdes ningún ficheiro. As regras «Nunca visto» contan desde o día en que chegou o ficheiro, e a app agora tamén fala bielorruso, irlandés, luxemburgués, maltés e noruegués nynorsk. [Mira as novidades](https://holyarrs.com/whats-new/)
 
 > Cada póster, tráiler e puntuación do teu HolyArrs vén dun servidor que manteño e pago eu mesmo, así segue sendo de balde para todo o mundo. Se HolyArrs fixo a túa noite de cine un pouco mellor, un patrocinio mantén as luces acesas para todos nós 💛
 >

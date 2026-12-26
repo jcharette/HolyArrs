@@ -70,6 +70,11 @@ func LeftoverEpisodes(ctx context.Context, q database.Lister, versionID int64, o
 			continue
 		}
 		found, _ := MatchEpisodes(p, order, refs)
+		if len(found) == 0 && p.Kind.Value == releasename.KindDaily {
+			// It is one of that day's episodes, and the name does not say
+			// which: hold them all.
+			found = EpisodesOn(p.Show.AirDate, refs)
+		}
 		for _, e := range found {
 			out[e.ItemID] = true
 		}

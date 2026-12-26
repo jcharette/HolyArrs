@@ -402,28 +402,32 @@ func Mask(plain string) string {
 // SetSetting stores a secret setting, such as the TMDB token, encrypted. The
 // settings row holds only a reference.
 func (v *Vault) SetSetting(ctx context.Context, grp, key, plain string, by database.Actor) error {
-	return v.s.Write(ctx, func(tx *sql.Tx) error {
-		cur, err := database.Setting(ctx, tx, grp, key)
-		if err != nil {
-			return err
-		}
-		if ref, ok := strings.CutPrefix(cur, settingRef); ok {
-			if id, err := strconv.ParseInt(ref, 10, 64); err == nil {
-				v.told(plain)
-				sealed, err := v.seal(id, plain)
-				if err != nil {
-					return err
-				}
-				_, err = tx.Exec("UPDATE secrets SET value = ?, updated_at = ?, updated_by = ? WHERE id = ?", sealed, now(), actor(by), id)
+	return v.s.Write(ctx, func(tx *sql.Tx) error { return v.SetSettingTx(ctx, tx, grp, key, plain, by) })
+}
+
+// SetSettingTx is SetSetting inside the caller's transaction, for a secret
+// that has to be saved together with other values.
+func (v *Vault) SetSettingTx(ctx context.Context, tx *sql.Tx, grp, key, plain string, by database.Actor) error {
+	cur, err := database.Setting(ctx, tx, grp, key)
+	if err != nil {
+		return err
+	}
+	if ref, ok := strings.CutPrefix(cur, settingRef); ok {
+		if id, err := strconv.ParseInt(ref, 10, 64); err == nil {
+			v.told(plain)
+			sealed, err := v.seal(id, plain)
+			if err != nil {
 				return err
 			}
-		}
-		id, err := v.PutTx(tx, "setting:"+grp+"/"+key, plain, by)
-		if err != nil {
+			_, err = tx.Exec("UPDATE secrets SET value = ?, updated_at = ?, updated_by = ? WHERE id = ?", sealed, now(), actor(by), id)
 			return err
 		}
-		return database.PutSetting(tx, grp, key, settingRef+strconv.FormatInt(id, 10), by, time.Now())
-	})
+	}
+	id, err := v.PutTx(tx, "setting:"+grp+"/"+key, plain, by)
+	if err != nil {
+		return err
+	}
+	return database.PutSetting(tx, grp, key, settingRef+strconv.FormatInt(id, 10), by, time.Now())
 }
 
 // Setting reads a secret setting; "" when it is not set.

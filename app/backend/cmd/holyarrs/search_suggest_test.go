@@ -170,3 +170,21 @@ func TestSuggestMissingAlbumGetsCoverRoute(t *testing.T) {
 	}
 	r.api.mh().TestHooks().WaitPrefetch()
 }
+
+// Past SuggestPerMinute a person's suggestions come from the Library only,
+// without an error; the next person still gets everything.
+func TestSearchSuggestLibraryOnlyPastTheMinute(t *testing.T) {
+	r, calls := suggestRig(t, 0)
+	r.owner.call("POST", "/api/v1/titles", `{"id":"tmdb:900002"}`, 201)
+	for range discover.SuggestPerMinute {
+		r.ana.call("GET", "/api/v1/search/suggest?q=pape", "", 200)
+	}
+	calls.Store(0)
+	got := suggestOf(t, r.ana.call("GET", "/api/v1/search/suggest?q=pape", "", 200))
+	if len(got.Items) != 1 || got.Items[0].TitleID == 0 || calls.Load() != 0 {
+		t.Fatalf("past the minute: %d outside lookups, %+v", calls.Load(), got.Items)
+	}
+	if got := suggestOf(t, r.bo.call("GET", "/api/v1/search/suggest?q=pape", "", 200)); len(got.Items) < 4 || calls.Load() != 1 {
+		t.Fatalf("the next person: %d outside lookups, %+v", calls.Load(), got.Items)
+	}
+}

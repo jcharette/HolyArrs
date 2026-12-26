@@ -178,23 +178,62 @@ func TestCleanupEpisodeOtherFolderSkipped(t *testing.T) {
 	var lf int64
 	_ = w.s.Read().QueryRow("SELECT id FROM library_folders LIMIT 1").Scan(&lf)
 	other := filepath.ToSlash(t.TempDir())
-	// A copy of E1 in a second Library folder: each row copied with a new id.
-	cp := func(table, where, set string) []string {
-		return []string{"DROP TABLE IF EXISTS temp.cp", "CREATE TEMP TABLE cp AS SELECT * FROM " + table + " WHERE " + where,
-			"UPDATE temp.cp SET id = NULL, " + set, "INSERT INTO " + table + " SELECT * FROM temp.cp"}
-	}
-	slot := "(SELECT file_id FROM slots WHERE item_id = " + strconv.FormatInt(ids[0], 10) + ")"
-	var qs []string
-	qs = append(qs, cp("library_folders", "id = "+strconv.FormatInt(lf, 10), "path = '"+other+"'")...)
-	qs = append(qs, cp("versions", "id = (SELECT version_id FROM files WHERE id = "+slot+")", "library_folder_id = (SELECT max(id) FROM library_folders), is_main = 0, label = '4K'")...)
-	qs = append(qs, cp("files", "id = "+slot, "version_id = (SELECT max(id) FROM versions)")...)
-	qs = append(qs, cp("slots", "item_id = "+strconv.FormatInt(ids[0], 10), "version_id = (SELECT max(id) FROM versions), file_id = (SELECT max(id) FROM files)")...)
-	execAll(t, w, append(qs, "UPDATE files SET slot_ids = (SELECT json_group_array(id) FROM slots WHERE file_id = files.id)")...)
+	copyEpisode(t, w, ids[0], lf, other)
 	saveRule(t, w, CleanupRule{Kind: "show", AppliesTo: "episodes", LibraryFolderID: &lf, GraceDays: 3, Conditions: CleanupConditions{KeepNewest: intp(2)}})
 	runs := runDays(t, c)
 	if runs[0].Marked != 1 || runs[1].RemovedEpisodes != 1 || runs[2].Marked != 0 || onDisk(t, dir) != 3 {
 		t.Fatalf("runs %+v, %d files left", runs, onDisk(t, dir))
 	}
+}
+
+// One file holds E01 and E02, and E01 also has a copy in another folder. A
+// rule for one folder leaves both; with a rule for every folder after it,
+// both go together instead of waiting on Leaving soon for good.
+func TestCleanupEpisodeSharedFileOtherFolder(t *testing.T) {
+	for _, every := range []bool{false, true} {
+		t.Run("every folder too "+strconv.FormatBool(every), func(t *testing.T) {
+			w, ids, c, dir := realEpisodes(t)
+			var lf int64
+			_ = w.s.Read().QueryRow("SELECT id FROM library_folders LIMIT 1").Scan(&lf)
+			execAll(t, w, "UPDATE slots SET file_id = (SELECT file_id FROM slots WHERE item_id = "+strconv.FormatInt(ids[0], 10)+") WHERE item_id = "+strconv.FormatInt(ids[1], 10))
+			other := t.TempDir()
+			if err := os.MkdirAll(filepath.Join(other, "s"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(other, "s", "S1E1.mkv"), []byte("x"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			copyEpisode(t, w, ids[0], lf, filepath.ToSlash(other))
+			r := CleanupRule{Kind: "show", AppliesTo: "episodes", LibraryFolderID: &lf, GraceDays: 3, Conditions: CleanupConditions{KeepNewest: intp(2)}}
+			saveRule(t, w, r)
+			gone := 0
+			if every {
+				r.LibraryFolderID, gone = nil, 2
+				saveRule(t, w, r)
+			}
+			runs := runDays(t, c)
+			if runs[0].Marked != gone || runs[1].RemovedEpisodes != gone || onDisk(t, dir) != 4-gone/2 || onDisk(t, other) != 1-gone/2 {
+				t.Fatalf("runs %+v, %d and %d files left", runs, onDisk(t, dir), onDisk(t, other))
+			}
+		})
+	}
+}
+
+// copyEpisode gives an episode a copy in a second Library folder, other: each
+// row copied with a new id.
+func copyEpisode(t *testing.T, w *world, item, lf int64, other string) {
+	t.Helper()
+	cp := func(table, where, set string) []string {
+		return []string{"DROP TABLE IF EXISTS temp.cp", "CREATE TEMP TABLE cp AS SELECT * FROM " + table + " WHERE " + where,
+			"UPDATE temp.cp SET id = NULL, " + set, "INSERT INTO " + table + " SELECT * FROM temp.cp"}
+	}
+	slot := "(SELECT file_id FROM slots WHERE item_id = " + strconv.FormatInt(item, 10) + ")"
+	var qs []string
+	qs = append(qs, cp("library_folders", "id = "+strconv.FormatInt(lf, 10), "path = '"+other+"'")...)
+	qs = append(qs, cp("versions", "id = (SELECT version_id FROM files WHERE id = "+slot+")", "library_folder_id = (SELECT max(id) FROM library_folders), is_main = 0, label = '4K'")...)
+	qs = append(qs, cp("files", "id = "+slot, "version_id = (SELECT max(id) FROM versions)")...)
+	qs = append(qs, cp("slots", "item_id = "+strconv.FormatInt(item, 10), "version_id = (SELECT max(id) FROM versions), file_id = (SELECT max(id) FROM files)")...)
+	execAll(t, w, append(qs, "UPDATE files SET slot_ids = (SELECT json_group_array(id) FROM slots WHERE file_id = files.id)")...)
 }
 
 // A file that also holds a special stays, so its episode is left alone.
@@ -227,7 +266,7 @@ func TestCleanupEpisodeFileMatesGoTogether(t *testing.T) {
 	at := time.Now()
 	c.Now = func() time.Time { return at }
 	// Day 0: only E1 is marked (as if E2 had been picked later).
-	execAll(t, w, "INSERT INTO cleanup_episode_marks(item_id, title_id, rule_id, marked_at, leaves_at) SELECT id, title_id, "+strconv.FormatInt(rule.ID, 10)+", '"+at.UTC().Format(time.RFC3339)+"', '"+at.UTC().Format(time.RFC3339)+"' FROM items WHERE id = "+strconv.FormatInt(ids[0], 10))
+	execAll(t, w, "INSERT INTO cleanup_episode_marks(item_id, title_id, rule_id, marked_at, leaves_at) SELECT id, title_id, "+strconv.FormatInt(rule.ID, 10)+", '"+at.UTC().AddDate(0, 0, -3).Format(time.RFC3339)+"', '"+at.UTC().Format(time.RFC3339)+"' FROM items WHERE id = "+strconv.FormatInt(ids[0], 10))
 	res, _ := c.Run(context.Background(), domain.System) // E2 gets marked now, E1 is due but waits
 	var keep int
 	_ = w.s.Read().QueryRow("SELECT keep_up_to_date FROM items WHERE id = ?", ids[0]).Scan(&keep)

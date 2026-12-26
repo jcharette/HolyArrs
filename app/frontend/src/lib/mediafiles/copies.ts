@@ -1,5 +1,5 @@
 // Types, filters and display helpers for the library copies list.
-import { lang, t } from '../core/i18n/i18n.svelte.ts';
+import { appLocale, t } from '../core/i18n/i18n.svelte.ts';
 
 export const copyCodecs = ['all', 'unknown', 'h264', 'hevc', 'av1', 'vp9', 'mpeg2', 'xvid', 'vc1'] as const;
 export const copySorts = ['title', 'codec', 'added'] as const;
@@ -68,7 +68,7 @@ const maxPageSize = 100;
 // Language names follow the app language; one formatter is kept per language.
 const displayNames = new Map<string, Intl.DisplayNames | null>();
 function languageNames(): Intl.DisplayNames | null {
-	const code = lang.value;
+	const code = appLocale() ?? 'en';
 	if (!displayNames.has(code)) displayNames.set(code, typeof Intl !== 'undefined' && 'DisplayNames' in Intl ? new Intl.DisplayNames([code], { type: 'language' }) : null);
 	return displayNames.get(code) ?? null;
 }

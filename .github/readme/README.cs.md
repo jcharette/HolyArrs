@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.14: rychlejší velké knihovny, větší část aplikace ve vašem jazyce.** Opakované skeny, importy i Nastavení zaberou mnohem méně času, soubory, které sezónu označují jejím názvem, se přiřadí ke správné epizodě a můžete změnit, se kterým filmem, seriálem nebo interpretem je titul spárován. [Co je nového](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.15: vaše soubory zůstanou v bezpečí a přibylo pět jazyků.** Když se přesun nebo výměna za lepší kopii přeruší v půlce, o soubor už nepřijdete. Pravidla „Nikdy nesledováno“ počítají ode dne, kdy soubor dorazil, a aplikace teď mluví i bělorusky, irsky, lucembursky, maltsky a norsky (nynorsk). [Co je nového](https://holyarrs.com/whats-new/)
 
 > Každý plakát, trailer i hodnocení ve tvém HolyArrs pochází ze serveru, který sám provozuji a platím, aby zůstal zdarma pro všechny. Pokud ti HolyArrs udělal filmový večer o něco lepší, sponzorství nám všem udrží světla zapnutá 💛
 >

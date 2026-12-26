@@ -214,6 +214,26 @@ func RemovedTitleByID(ctx context.Context, db database.Querier, kind, idKind, id
 	return true, nil
 }
 
+// listForAdd is ListFolders, replaced in tests.
+var listForAdd = ListFolders
+
+// refuseMovie is the error for a movie that is already in the Library or on
+// the Never-add list. An add asks it before listing the folder, so a refusal
+// never waits for the disk, and again inside the write.
+func refuseMovie(ctx context.Context, db database.Querier, tmdbID string) error {
+	if id, err := TitleByTMDB(ctx, db, tmdbID); err != nil {
+		return err
+	} else if id != 0 {
+		return &AlreadyAddedError{TitleID: id}
+	}
+	if on, err := OnNeverAdd(ctx, db, tmdbID); err != nil {
+		return err
+	} else if on {
+		return ErrNeverAdd
+	}
+	return nil
+}
+
 // AddMovie adds a looked-up movie as a Title with its single Item, a main
 // Version and one Slot. The Slot starts not_out_yet or wanted, from the
 // Release gate and the movie's dates. It is refused when the movie is
@@ -322,13 +342,23 @@ func AddMovie(ctx context.Context, s *database.Store, m metadata.Movie, opt AddO
 	if GateOpen(driver, opens, now) {
 		state = mediafiles.SlotWanted
 	}
+	// Listing the Library folder can be slow, so it is done before taking the
+	// file lock and the writer: imports and other adds go on meanwhile. Which
+	// folders are taken is still checked inside the write.
+	fold := FoldsCase(lf.Path)
+	var onDisk FolderList
+	if opt.Adopt == nil && !lf.Flat {
+		if err := refuseMovie(ctx, db, tmdbID); err != nil {
+			return 0, err
+		}
+		onDisk = listForAdd(lf.Path, mediafiles.MovieFolder(ns, mediafiles.NameFacts{Title: m.Name, Year: max(m.Year, 0), TMDB: tmdbID, IMDB: m.IDs["imdb"], Genre: firstGenre(m.Genres)}))
+	}
 	unlock, err := s.LockFilesCtx(ctx)
 	if err != nil {
 		return 0, err
 	}
 	defer unlock()
 	var titleID int64
-	fold := FoldsCase(lf.Path)
 	err = s.Write(ctx, func(tx *sql.Tx) error {
 		if opt.Adopt != nil && opt.Adopt.SharedFolder {
 			owners, err := mediafiles.AdoptedFileOwners(ctx, tx, lf.ID, fold, opt.Adopt.File)
@@ -345,15 +375,8 @@ func AddMovie(ctx context.Context, s *database.Store, m metadata.Movie, opt AddO
 				return err
 			}
 		}
-		if id, err := TitleByTMDB(ctx, tx, tmdbID); err != nil {
+		if err := refuseMovie(ctx, tx, tmdbID); err != nil {
 			return err
-		} else if id != 0 {
-			return &AlreadyAddedError{TitleID: id}
-		}
-		if on, err := OnNeverAdd(ctx, tx, tmdbID); err != nil {
-			return err
-		} else if on {
-			return ErrNeverAdd
 		}
 		prID := opt.PickRulesID
 		if prID == 0 && lf.DefaultPickRules != nil {
@@ -396,16 +419,12 @@ func AddMovie(ctx context.Context, s *database.Store, m metadata.Movie, opt AddO
 		if t.Year != nil {
 			year = *t.Year
 		}
-		folderName := mediafiles.MovieFolder(ns, mediafiles.NameFacts{Title: t.Name, Year: year, TMDB: t.SourceIDs["tmdb"], IMDB: t.SourceIDs["imdb"], Genre: firstGenre(t.Genres)})
+		folderName := "" // a flat Library folder: the movie is a file directly in it
 		if opt.Adopt != nil {
 			folderName = opt.Adopt.FolderName
-		} else if lf.Flat {
-			// A flat Library folder: the movie is a file directly in it.
-			folderName = ""
-		} else {
+		} else if !lf.Flat {
 			// Reuse a folder already there under a slightly different name
 			// (case, accents, dots), like shows do, so no second folder is made.
-			fold := FoldsCase(lf.Path)
 			taken := map[string]bool{}
 			if rows, err := tx.QueryContext(ctx, "SELECT folder_name FROM versions WHERE library_folder_id = ?", lf.ID); err == nil {
 				for rows.Next() {
@@ -416,7 +435,7 @@ func AddMovie(ctx context.Context, s *database.Store, m metadata.Movie, opt AddO
 				}
 				rows.Close()
 			}
-			folderName = FindFolder(lf.Path, folderName, TitleFacts(t, year), func(d string) bool { return taken[FolderKey(d, fold)] })
+			folderName = onDisk.Find(TitleFacts(t, year), func(d string) bool { return taken[FolderKey(d, fold)] })
 		}
 		v := &mediafiles.Version{TitleID: t.ID, Label: MainLabelFor(opt.MainFourK, opt.MainLabel), PickRulesID: prID, LibraryFolderID: lf.ID,
 			FolderName: folderName, KeepUpToDate: keep, IsMain: true, FourK: opt.MainFourK, AskLine: opt.MainLine, AudioLanguages: NewTitleAudio(&lf, opt.Adopt != nil)}

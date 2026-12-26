@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -288,6 +289,26 @@ func TestRemoveDoneRefusedWhileImporting(t *testing.T) {
 		if d := w.download(t, id); d.State != "finished" {
 			t.Fatalf("%s: download %s", q, d.State)
 		}
+	}
+}
+
+// A cut-off import that waits on its card holds the remove with its own
+// message until the person stops looking.
+func TestRemoveDoneCutOffOnItsCard(t *testing.T) {
+	w, m, id, eng := seededDownload(t, "qbittorrent", `{}`, Job{Detail: "uploading"})
+	for _, q := range []string{`UPDATE imports SET state = 'placing'`, `UPDATE slots SET state = 'needs_a_decision'`} {
+		if err := execSQL(w, q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if rec := postRemove(t, w, m, id, `{}`); rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "Stop looking") || len(eng.removed) != 0 {
+		t.Fatalf("on its card: %d %s", rec.Code, rec.Body.String())
+	}
+	if err := execSQL(w, `UPDATE slots SET state = 'wanted'`); err != nil {
+		t.Fatal(err)
+	}
+	if rec := postRemove(t, w, m, id, `{}`); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"state":"cleaned"`) {
+		t.Fatalf("stopped looking: %d %s", rec.Code, rec.Body.String())
 	}
 }
 

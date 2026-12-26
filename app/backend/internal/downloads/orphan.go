@@ -188,6 +188,10 @@ func (m *Manager) ImportAgain(ctx context.Context, id int64, by domain.Actor) er
 	return m.importAgainWith(ctx, id, by, importer.CanImportAgain)
 }
 
+// errStillFull says every Slot the retry would take waits for room on a disk
+// that is still too full.
+var errStillFull = errors.New("the Library disk is still too full")
+
 // importAgainWith is Import again for the Slots whose reason retry accepts;
 // the other Slots of the download keep their cards.
 func (m *Manager) importAgainWith(ctx context.Context, id int64, by domain.Actor, retry func(reason string) bool) error {
@@ -219,6 +223,15 @@ func (m *Manager) importAgainWith(ctx context.Context, id int64, by domain.Actor
 				}
 			}
 		}()
+		// Asked here and not before: a share that hangs then holds up nothing else.
+		if !importer.RoomAgain(ctx, m.Store, id) {
+			full := retry
+			retry = func(reason string) bool { return !importer.NoRoom(reason) && full(reason) }
+			if m.waitsForImport(ctx, id, retry) != nil {
+				done <- errStillFull
+				return
+			}
+		}
 		err := m.importAgain(ctx, id, by, retry)
 		done <- err
 		if err != nil && !errors.Is(err, ErrNotWaiting) {

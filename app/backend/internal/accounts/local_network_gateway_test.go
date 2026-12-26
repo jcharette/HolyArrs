@@ -9,7 +9,7 @@ import (
 )
 
 // The settings answer says which address HolyArrs sees for this browser and
-// which listed networks look like a container gateway.
+// which listed addresses many devices share.
 func TestLocalNetSettingsShowAddressAndGateways(t *testing.T) {
 	f := gated(t, Options{})
 	own := ownerOf(t, f)
@@ -33,50 +33,17 @@ func TestLocalNetSettingsShowAddressAndGateways(t *testing.T) {
 	}
 }
 
+// Only a shared address listed on its own is named. Ranges never are: they
+// do not cover such an address.
 func TestGatewayNets(t *testing.T) {
-	for _, c := range []struct {
-		list []string
-		self string
-		want []string
-	}{
-		{[]string{"192.168.1.0/24"}, "192.168.1.20", nil},
-		{[]string{"172.17.0.1/32", "10.88.0.0/16", "10.0.2.2/32", "192.168.65.0/24"}, "", []string{"172.17.0.1/32", "10.88.0.0/16", "10.0.2.2/32", "192.168.65.0/24"}},
-		// A wide home range is fine, unless this browser itself arrives as a gateway.
-		{[]string{"10.0.0.0/8"}, "10.0.0.5", nil},
-		{[]string{"172.16.0.0/12"}, "172.18.0.1", []string{"172.16.0.0/12"}},
-		{[]string{"192.168.1.0/24"}, "192.168.65.1", nil},
-		{[]string{"junk", "fe80::/10"}, "::1", nil},
-	} {
-		got := gatewayNets(c.list, c.self)
-		if len(got) == 0 && len(c.want) == 0 {
-			continue
-		}
-		if !reflect.DeepEqual(got, c.want) {
-			t.Errorf("gatewayNets(%v, %q) = %v, want %v", c.list, c.self, got, c.want)
-		}
+	withGateways(t, "192.168.215.1")
+	list := []string{"172.17.0.1/32", "172.18.0.1", "10.88.0.1/32", "10.89.3.1/32", "192.168.65.1", "192.168.215.1/32"}
+	if got := gatewayNets(list); !reflect.DeepEqual(got, list) {
+		t.Errorf("gatewayNets = %v, want %v", got, list)
 	}
-}
-
-// Compose and user networks (172.18-31.x, Podman 10.89.x) have gateways too.
-func TestGatewayNetsUserNetworks(t *testing.T) {
-	for _, c := range []struct {
-		list []string
-		want []string
-	}{
-		{[]string{"172.18.0.1"}, []string{"172.18.0.1"}},
-		{[]string{"172.31.0.0/16"}, []string{"172.31.0.0/16"}},
-		{[]string{"10.89.3.1/32"}, []string{"10.89.3.1/32"}},
-		{[]string{"10.89.0.0/24"}, []string{"10.89.0.0/24"}},
-		// Home ranges that hold no x.y.0.1 gateway, or are wide, stay quiet.
-		{[]string{"172.20.5.0/24", "172.16.0.0/12", "10.89.0.7"}, nil},
-	} {
-		got := gatewayNets(c.list, "")
-		if len(got) == 0 && len(c.want) == 0 {
-			continue
-		}
-		if !reflect.DeepEqual(got, c.want) {
-			t.Errorf("gatewayNets(%v) = %v, want %v", c.list, got, c.want)
-		}
+	fine := []string{"192.168.1.0/24", "172.16.0.0/12", "172.17.0.0/16", "172.16.0.0/24", "10.0.2.0/24", "192.168.65.0/24", "192.168.215.0/24", "192.168.65.40", "10.89.0.7", "junk", "fe80::/10"}
+	if got := gatewayNets(fine); len(got) != 0 {
+		t.Errorf("gatewayNets = %v, want none", got)
 	}
 }
 

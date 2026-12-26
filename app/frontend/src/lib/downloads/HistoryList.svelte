@@ -383,8 +383,8 @@
 	.pz :global(.poster) { border-radius: 6px; box-shadow: 0 0 0 1px var(--line); }
 	.pz.ini { display: grid; place-items: center; height: 36px; border-radius: 50%; background: var(--surface-3, var(--surface-2)); color: var(--text-muted); font: 700 14px/1 var(--font-ui); }
 	.tx { display: grid; gap: 3px; flex: 1; min-width: 0; }
-	.tx b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 15px/1.2 var(--font-ui); }
-	.tx small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); }
+	.tx b { min-width: 0; overflow: clip visible; text-overflow: ellipsis; white-space: nowrap; font: 600 15px/1.2 var(--font-ui); }
+	.tx small { min-width: 0; overflow: clip visible; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); }
 	.rt { display: inline-flex; align-items: center; gap: 12px; flex: none; margin-inline-start: auto; }
 	time { flex: none; color: var(--text-muted); font: 500 14px/1.2 var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
 	.fl { display: inline-flex; align-items: center; gap: 6px; color: var(--wait-text); font: 600 13px/1 var(--font-ui); white-space: nowrap; }

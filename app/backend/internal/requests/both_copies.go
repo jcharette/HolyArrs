@@ -57,22 +57,33 @@ func otherCopy(want string) AlsoCopy {
 }
 
 // fourKInstead is the 4K line when p gets both copies and the Library has
-// title tid without its 4K one, so their plain request fetches that instead
-// of being told the title is there. p comes back allowed to have it.
-func (s *Service) fourKInstead(ctx context.Context, p Person, tid int64, kind string, q QualityLine) (Person, QualityLine, bool) {
-	if q.ID == QualityFourK || !s.getsBoth(ctx, p.UserID, kind) {
+// a's title without its 4K copy (tid is its Library id, 0 when only a
+// server holds it), so their plain request fetches that instead of being
+// told the title is there. p comes back allowed to have it, and marked as
+// switched: the anime check asks the metadata server, whose answer can
+// change, and a second look could send the request back and forth.
+func (s *Service) fourKInstead(ctx context.Context, p Person, tid int64, a domain.Ask, q QualityLine) (Person, QualityLine, bool) {
+	if q.ID == QualityFourK || !s.getsBoth(ctx, p.UserID, a.Kind) {
 		return p, q, false
 	}
 	if has, err := HasFourK(ctx, s.Store.Read(), tid); err != nil || has {
 		return p, q, false
 	}
-	l, err := builtInLine(ctx, s.Store.Read(), kind, true)
+	l, err := builtInLine(ctx, s.Store.Read(), a.Kind, true)
+	if err == nil {
+		// Anime whose anime 4K rule is Never gets no 4K copy, so this
+		// stays a plain request.
+		l, err = s.animeLine(ctx, a, l)
+	}
 	if err != nil {
 		log.Printf("asks: both copies of title %d: %v", tid, err)
 		return p, q, false
 	}
+	if l.ID != QualityFourK {
+		return p, q, false
+	}
 	// Approved straight away whenever their plain request would be.
-	p.NoFourK, p.AutoApproveFourK = false, true
+	p.NoFourK, p.AutoApproveFourK, p.switched = false, true, true
 	return p, l, true
 }
 
@@ -97,4 +108,27 @@ func (s *Service) joinBoth(ctx context.Context, a domain.Ask, p Person) {
 	if err != nil {
 		log.Printf("asks: search for ask %d: %v", a.ID, err)
 	}
+}
+
+// showCopies lists the copies of show tid a request brings: the ask's own
+// (vid), and for someone who gets both copies the other one too (0 while
+// the Library lacks it), unless an anime show gets no 4K copy. What the
+// request leaves out has to be held by all of them.
+func (s *Service) showCopies(ctx context.Context, db querier, p Person, tid, vid int64, q QualityLine, a domain.Ask) ([]int64, error) {
+	if !s.getsBoth(ctx, p.UserID, "show") {
+		return []int64{vid}, nil
+	}
+	other := QualityStandard
+	if q.ID != QualityFourK {
+		l, err := builtInLine(ctx, db, "show", true)
+		if err == nil {
+			l, err = s.animeLine(ctx, a, l)
+		}
+		if err != nil || l.ID != QualityFourK {
+			return []int64{vid}, err
+		}
+		other = QualityFourK
+	}
+	ov, err := askCopy(ctx, db, tid, "show", other, false)
+	return []int64{vid, ov}, err
 }

@@ -637,7 +637,7 @@
 		.approve-all, .rp-btn { justify-content: center; }
 		/* Three buttons share the phone row: the count is on the Pending tab already. */
 		.approve-all { white-space: nowrap; }
-		.rp-v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		.rp-v { min-width: 0; overflow: clip visible; text-overflow: ellipsis; white-space: nowrap; }
 		/* The count is on the Pending tab already, so only the Clear buttons say it. */
 		.aa-n { display: none; }
 		.approve-all.clear .aa-n { display: inline; }

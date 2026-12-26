@@ -120,7 +120,7 @@ func TestSeerrUnreadThenLinkedFrom(t *testing.T) {
 	r := webserver.NewRouter()
 	h := &Handlers{Store: st, Secrets: v, Mover: func() *Mover { return nil }, SafeMode: func() bool { return false }}
 	h.Routes(r)
-	owner := webserver.ContextWith(ctx, webserver.Caller{UserID: 1, Name: "owner", Role: webserver.RoleOwner, Via: "session"})
+	owner := webserver.ContextWith(ctx, webserver.Caller{UserID: 1, Name: "owner", Role: webserver.RoleOwner, Via: "session", LocalRecent: true})
 	post := func(path, body string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
 		r.ServeHTTP(rec, httptest.NewRequest("POST", path, strings.NewReader(body)).WithContext(owner))
@@ -164,6 +164,15 @@ func TestSeerrUnreadThenLinkedFrom(t *testing.T) {
 	bad := `"linked_from":{"kind":"seerr","url":"` + su + `","address":"http://elsewhere:7878"}`
 	if rec := post("/api/v1/migrate/read", `{"kind":"radarr","url":"`+ru+`","allow_local_network":true,`+bad+`}`); rec.Code != http.StatusBadRequest {
 		t.Fatalf("unknown linked address: %d %s", rec.Code, rec.Body.String())
+	}
+	// A new address asks for the password when it was not confirmed lately; the address Seerr keeps never does.
+	old := webserver.ContextWith(ctx, webserver.Caller{UserID: 1, Name: "owner", Role: webserver.RoleOwner, Via: "session"})
+	for address, want := range map[string]int{ru: http.StatusForbidden, gone: http.StatusBadGateway} {
+		rec = httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest("POST", "/api/v1/migrate/probe", strings.NewReader(`{"kind":"radarr","url":"`+address+`","allow_local_network":true,`+from+`}`)).WithContext(old))
+		if rec.Code != want || strings.Contains(rec.Body.String(), `"reauth"`) != (want == http.StatusForbidden) {
+			t.Errorf("old sign-in, %s: %d %s", address, rec.Code, rec.Body.String())
+		}
 	}
 	// Not the owner: refused.
 	admin := webserver.ContextWith(ctx, webserver.Caller{UserID: 2, Name: "admin", Role: webserver.RoleAdmin, Via: "session"})

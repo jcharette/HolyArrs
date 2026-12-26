@@ -1,7 +1,7 @@
 // The artist and album pages: types, links and the small rules they share.
 import { to } from '../core/paths.ts';
 import { appPicture, coverFor, coverSize } from '../core/pictures.ts';
-import { t, lang, appLocale } from '#lib/core/i18n/i18n.svelte.ts';
+import { t, appLocale } from '#lib/core/i18n/i18n.svelte.ts';
 
 export type PageAlbumState = 'complete' | 'partial' | 'missing' | 'downloading' | 'not_out_yet' | 'not_included' | '';
 export type Shelf = 'albums' | 'singles' | 'compilations' | 'live' | 'other';
@@ -340,7 +340,7 @@ export function countryName(code?: string): string {
 	const c = (code ?? '').trim();
 	if (!/^[A-Za-z]{2}$/.test(c)) return c;
 	try {
-		return new Intl.DisplayNames([lang.value === 'pt-br' ? 'pt-BR' : lang.value === 'zh-cn' ? 'zh-CN' : lang.value], { type: 'region' }).of(c.toUpperCase()) ?? c;
+		return new Intl.DisplayNames([appLocale() ?? 'en'], { type: 'region' }).of(c.toUpperCase()) ?? c;
 	} catch {
 		return c;
 	}

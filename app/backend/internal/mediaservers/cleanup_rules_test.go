@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strconv"
 	"strings"
@@ -140,6 +142,16 @@ func TestCleanupSkips(t *testing.T) {
 			}
 		})
 	}
+	t.Run("copy in another folder", func(t *testing.T) {
+		folder := int64(1)
+		s := snapWorld(now)
+		s.titles[0].Folders = []int64{1, 2}
+		r := CleanupRule{Kind: "movie", LibraryFolderID: &folder, Conditions: CleanupConditions{FinishedBy: &FinishedBy{Days: 30}}}
+		ms := evaluate(r, s, now)
+		if len(ms) == 0 || ms[0].TitleID != 1 || ms[0].Skip != "other_folder" {
+			t.Fatalf("got %+v, want skip %q", ms, "other_folder")
+		}
+	})
 }
 
 func TestCheckRule(t *testing.T) {
@@ -199,6 +211,12 @@ func cleanupWorld(t *testing.T, fillers int) (*world, int64, *Cleanup, *[]remove
 		addMovie(t, w, "Filler "+strconv.Itoa(i))
 	}
 	backdate(t, w)
+	if err := os.MkdirAll(filepath.Join(w.lib, "x"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(w.lib, "x", "x.mkv"), []byte("video"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	now := time.Now().Add(time.Hour)
 	markWatchRead(t, w, now)
 	var calls []removeCall
@@ -516,11 +534,69 @@ func TestCleanupRunLimits(t *testing.T) {
 				marks[int64(i+1000)] = cleanupMark{TitleID: int64(i + 1000), RuleID: 1, Bytes: c.bytes, LeavesAt: now.Add(-time.Hour)}
 			}
 			res := CleanupRunResult{}
-			cl.removeDue(context.Background(), domain.System, marks, nil, map[int64]CleanupRule{}, now, &res)
+			cl.removeDue(context.Background(), domain.System, marks, nil, map[int64]CleanupRule{}, &cleanupSnap{}, now, &res)
 			if res.Removed != c.want || removed != c.want {
 				t.Fatalf("removed %d (%d calls), want %d", res.Removed, removed, c.want)
 			}
 		})
+	}
+}
+
+// #3009: when a share is unmounted, its Library folder can still exist as an
+// empty directory. A clean-up run must leave due titles for the next run
+// instead of removing them from the Library with nothing in Recently deleted.
+func TestCleanupRunWaitsWhenFolderUnmounted(t *testing.T) {
+	w, movie, c, _ := cleanupWorld(t, 4)
+	c.Remove = (&library.Service{Store: w.s}).Remove
+	ctx := context.Background()
+	rule := saveRule(t, w, CleanupRule{GraceDays: 3, Conditions: CleanupConditions{LastWatchedDays: intp(0)}})
+	now := c.now()
+	if err := w.s.Write(ctx, func(tx *sql.Tx) error {
+		return putCleanupMark(tx, cleanupMark{
+			TitleID: movie, RuleID: rule.ID, Why: []string{"last_watched"},
+			Bytes: 4096, MarkedAt: now.AddDate(0, 0, -4), LeavesAt: now.Add(-time.Hour),
+		})
+	}); err != nil {
+		t.Fatal(err)
+	}
+	// Empty mount point: directory exists, nothing inside it.
+	if err := os.RemoveAll(filepath.Join(w.lib, "x")); err != nil {
+		t.Fatal(err)
+	}
+	res, err := c.Run(ctx, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Removed != 0 {
+		t.Fatalf("unmounted folder removed %d titles, want 0", res.Removed)
+	}
+	var state string
+	if err := w.s.Read().QueryRow("SELECT state FROM titles WHERE id = ?", movie).Scan(&state); err != nil || state != "active" {
+		t.Fatalf("title state = %q (%v), want active", state, err)
+	}
+	if marks, err := listCleanupMarks(ctx, w.s.Read()); err != nil || len(marks) != 1 {
+		t.Fatalf("marks = %v (%v), want mark kept", marks, err)
+	}
+	// Once the share is mounted again with its file, the next run removes it.
+	media := filepath.Join(w.lib, "x", "x.mkv")
+	if err := os.MkdirAll(filepath.Dir(media), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(media, []byte("video"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	res, err = c.Run(ctx, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Removed != 1 {
+		t.Fatalf("remounted folder removed %d titles, want 1", res.Removed)
+	}
+	if err := w.s.Read().QueryRow("SELECT state FROM titles WHERE id = ?", movie).Scan(&state); err != nil || state != "removed" {
+		t.Fatalf("title state = %q (%v), want removed", state, err)
+	}
+	if marks, err := listCleanupMarks(ctx, w.s.Read()); err != nil || len(marks) != 0 {
+		t.Fatalf("marks = %v (%v), want mark cleared", marks, err)
 	}
 }
 

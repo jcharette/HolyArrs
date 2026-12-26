@@ -38,10 +38,11 @@ func OwnedFileReachesGoodEnough(f File, name string, v Version, t Title, rules P
 
 // ImportedFile judges a file just placed: whether it is good enough, and
 // whether it holds the audio it is wanted for. As on every later look, its own
-// tracks (facts) say the latter, not the languages its name claims.
-func ImportedFile(name string, facts map[string]any, v Version, t Title, rules PickRulesBody) (goodEnough, holdsAudio bool) {
+// tracks (facts) say the latter, not the languages its name claims, and group
+// is the one stored on the File, read when name names none.
+func ImportedFile(name, group string, facts map[string]any, v Version, t Title, rules PickRulesBody) (goodEnough, holdsAudio bool) {
 	holdsAudio = fileMeetsLanguage(name, facts, v, t, rules)
-	return holdsAudio && ReachesGoodEnoughFor(name, t, rules), holdsAudio
+	return holdsAudio && reachesGoodEnough(name, group, t, rules), holdsAudio
 }
 
 // fileMeetsLanguage is meetsLanguage for a file with this name and inspected

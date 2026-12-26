@@ -92,7 +92,7 @@ func TestFileHoldsTheAudioWanted(t *testing.T) {
 				if got := OwnedFileReachesGoodEnough(f, c.name, v, title, r); got != c.want {
 					t.Errorf("good enough %v, want %v", got, c.want)
 				}
-				if ge, holds := ImportedFile(c.name, c.facts, v, title, r); ge != c.want || holds != c.want {
+				if ge, holds := ImportedFile(c.name, "", c.facts, v, title, r); ge != c.want || holds != c.want {
 					t.Errorf("at import: good enough %v, holds the audio %v, want %v", ge, holds, c.want)
 				}
 				// The Version's own line says it when the Version asks.
@@ -114,7 +114,7 @@ func TestGoodEnoughPointsStayThoseOfTheName(t *testing.T) {
 	if !OwnedReachesGoodEnoughFor(name, facts, titleIn("ja"), rules) {
 		t.Error("in the Library: below good enough")
 	}
-	if ge, holds := ImportedFile(name, facts, Version{}, titleIn("ja"), rules); !ge || !holds {
+	if ge, holds := ImportedFile(name, "", facts, Version{}, titleIn("ja"), rules); !ge || !holds {
 		t.Errorf("at import: good enough %v, holds the audio %v", ge, holds)
 	}
 }

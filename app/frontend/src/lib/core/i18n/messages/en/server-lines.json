@@ -978,6 +978,7 @@
 	"server.migrate.the-album-id-is-invalid-so": "the album id is invalid, so its monitoring choice is left unchanged",
 	"server.migrate.the-answer-or-file-is-bigger": "the answer or file is bigger than the import tool reads",
 	"server.migrate.the-app-did-not-hand-out": "the app did not hand out its settings; subtitle sites were not read",
+	"server.migrate.the-app-did-not-hand-out-2": "the app did not hand out the seasons of its shows; check which show requests came over as done",
 	"server.migrate.the-app-does-not-answer": "the app does not answer",
 	"server.migrate.the-app-has-no-list-skipped": "the app has no {name} list; skipped",
 	"server.migrate.the-app-refused-the-key-or": "the app refused the key or password",
@@ -2949,6 +2950,7 @@
 	"server.migrate.stop-looking-for-deleted-tracks": "Stop looking for deleted tracks",
 	"server.mediafiles.is-left-to-the-other-copy": "{step} is left to the other copy; this 4K copy waits for 2160p",
 	"server.downloads.the-release-was-turned-down-before": "the Release was turned down before it was sent",
+	"server.downloads.the-import-of-this-download-was": "the import of this download was cut short; import it from its card first, or choose Stop looking there if that fails, then remove it",
 	"server.updates.an-update-is-being-installed-try": "an update is being installed; try again when it is done",
 	"server.updates.only-the-owner-can-put-back": "only the owner can put back the data from before the update",
 	"server.updates.the-backup-from-before-the-update": "the backup from before the update is not ready yet; try again in a few minutes, or see the log",
@@ -3044,6 +3046,8 @@
 	"server.health.holyarrs-cannot-write-to-the-library": "HolyArrs cannot write to the Library folder {name}",
 	"server.health.it-does-not-answer-holyarrs-tries": "It does not answer; HolyArrs tries again on its own. The log has the details.",
 	"server.health.library-folder-cannot-be-reached-is": "Library folder {name} cannot be reached (is the disk or share mounted?)",
+	"server.importer.it-is-empty-or-holds-other": "the folder is empty or holds other files, so it does not look like the drive HolyArrs used before",
+	"server.health.library-folder-is-another-drive": "Library folder {name} is empty or does not look like the drive used before, so nothing is put there. Check that the disk or share is mounted (in Docker, restart the container after that), or say in Settings › Libraries that this drive is right",
 	"server.health.library-folder-is-not-a-folder": "Library folder {name} is not a folder",
 	"server.health.library-folder-is-on-another-disk": "Library folder {name} is on another disk or mount than the downloads, so imports are copied, not hardlinked (each file takes its space twice while it seeds); to hardlink, put the downloads and this folder on one disk and one mount",
 	"server.health.sources-find-downloads-but-no-downloader": "Sources find {kind} downloads, but no {kind} Downloader is set up, so none can be sent",
@@ -3060,5 +3064,10 @@
 	"server.health.does-not-answer": "does not answer",
 	"server.health.does-not-answer-2": "does not answer: {d}",
 	"server.health.turned-down-the-sign-in": "turned down the sign-in",
-	"server.health.turned-down-the-sign-in-2": "turned down the sign-in: {d}"
+	"server.health.turned-down-the-sign-in-2": "turned down the sign-in: {d}",
+	"server.library.moved-files-to-library-folder-still": "Moved {moved} files to Library folder {label}; still in the old folder: {left}",
+	"server.downloads.is-in-or-around-holyarrs-s": "{path} is in or around HolyArrs's own data",
+	"server.library.its-file-was-restored": "its file was restored",
+	"server.library.its-file-was-restored-after-a": "its file was restored after a clean-up rule deleted it",
+	"server.health.the-proxy-s-type-host-or": "the proxy's type, host or port changed, so enter its password again"
 }

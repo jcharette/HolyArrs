@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Homiylar"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.14: katta kutubxonalar bilan tezroq, ilovaning ko‘proq qismi sizning tilingizda.** Qayta skanlar, importlar va Sozlamalar ancha kam vaqt oladi, mavsumni o‘z nomi bilan ko‘rsatgan fayllar to‘g‘ri qismga tushadi va nom qaysi film, serial yoki ijrochi bilan moslanganini o‘zgartirishingiz mumkin. [Yangiliklarni ko‘ring](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.15: fayllaringiz xavfsiz, yana beshta yangi til qo‘shildi.** Faylni ko‘chirish yoki yaxshiroq nusxaga almashtirish yarmida uzilib qolsa, endi fayl yo‘qotmaysiz. "Hech ko'rilmagan" qoidalari kunlarni fayl kelgan kundan sanaydi, ilova esa endi belarus, irland, lyuksemburg, malta va norveg (nyunorsk) tillarida ham gapiradi. [Yangiliklarni ko‘ring](https://holyarrs.com/whats-new/)
 
 > HolyArrs’dagi har bir poster, treyler va reyting men o‘zim yuritadigan va o‘zim pul to‘laydigan serverdan keladi, shuning uchun u hamma uchun bepul qoladi. Agar HolyArrs kino kechangizni biroz yaxshiroq qilgan bo‘lsa, homiylik hammamiz uchun chiroqni yoqib turadi 💛
 >

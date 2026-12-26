@@ -52,7 +52,11 @@ describe('pack-lang', () => {
 });
 
 describe('pack-lang regional languages', () => {
-	it('fills a line es-419 lacks from es before English, like the arr apps do', () => {
+	// [the language, the one it borrows from]
+	it.each([
+		['es-419', 'es'],
+		['nn', 'nb']
+	])('fills a line %s lacks from %s before English, like the arr apps do', (own, base) => {
 		const dir = mkdtempSync(join(tmpdir(), 'pack-lang-'));
 		dirs.push(dir);
 		const messages = join(dir, 'src/lib/core/i18n/messages');
@@ -61,11 +65,11 @@ describe('pack-lang regional languages', () => {
 			writeFileSync(join(messages, l, 'a.json'), JSON.stringify(words));
 		};
 		write('en', { 'a.one': 'One', 'a.two': 'Two', 'a.three': 'Three' });
-		write('es', { 'a.one': 'Uno (es)', 'a.two': 'Dos' });
-		write('es-419', { 'a.one': 'Uno' });
+		write(base, { 'a.one': 'Uno (base)', 'a.two': 'Dos' });
+		write(own, { 'a.one': 'Uno' });
 		const r = spawnSync(process.execPath, [script, '--app', '1.2.3'], { cwd: dir, encoding: 'utf8' });
 		expect(r.status).toBe(0);
-		const pack = JSON.parse(readFileSync(join(dir, 'lang-out', 'es-419.json'), 'utf8'));
+		const pack = JSON.parse(readFileSync(join(dir, 'lang-out', `${own}.json`), 'utf8'));
 		expect(pack.keys).toEqual(['a.one', 'a.three', 'a.two']);
 		expect(pack.values).toEqual(['Uno', null, 'Dos']);
 	});

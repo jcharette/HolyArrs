@@ -214,6 +214,9 @@ type Person struct {
 	Hidden []string
 	// Qualities is the person's own choice of lines (nil: not read yet).
 	Qualities *PersonQualities
+	// switched: fourKInstead put this request on the 4K line and checked
+	// the anime rule for it, so the rule is not asked again.
+	switched bool
 }
 
 // ErrAboveLimit is behind every ask refused for the asker's age-rating
@@ -553,15 +556,18 @@ func (s *Service) ask(ctx context.Context, p Person, tmdbID string, q QualityLin
 			return Result{}, err
 		}
 	}
-	q, err := s.animeLine(ctx, domain.Ask{Kind: "movie", TMDBID: tmdbID}, q)
-	if err != nil {
-		return Result{}, err
+	title := domain.Ask{Kind: "movie", TMDBID: tmdbID}
+	if !p.switched {
+		var err error
+		if q, err = s.animeLine(ctx, title, q); err != nil {
+			return Result{}, err
+		}
 	}
 	fourK = q.ID == QualityFourK
 	// An open ask for the same movie and copy: join it. The lines on the
 	// main copy share one open ask.
 	var openID int64
-	err = db.QueryRowContext(ctx, askSQL, tmdbID, q.ID, q.Extra).Scan(&openID)
+	err := db.QueryRowContext(ctx, askSQL, tmdbID, q.ID, q.Extra).Scan(&openID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return Result{}, err
 	}
@@ -579,7 +585,7 @@ func (s *Service) ask(ctx context.Context, p Person, tmdbID string, q QualityLin
 			return Result{}, err
 		}
 		if vid != 0 {
-			if p4, l, ok := s.fourKInstead(ctx, p, tid, "movie", q); ok {
+			if p4, l, ok := s.fourKInstead(ctx, p, tid, title, q); ok {
 				return s.ask(ctx, p4, tmdbID, l, retried)
 			}
 			var n int
@@ -593,7 +599,7 @@ func (s *Service) ask(ctx context.Context, p Person, tmdbID string, q QualityLin
 			return Result{}, err
 		} else if len(on) > 0 {
 			// The server holds the plain copy; theirs still lacks the 4K one.
-			if p4, l, ok := s.fourKInstead(ctx, p, 0, "movie", q); ok {
+			if p4, l, ok := s.fourKInstead(ctx, p, 0, title, q); ok {
 				return s.ask(ctx, p4, tmdbID, l, retried)
 			}
 			return Result{}, &InLibraryError{Ready: true, Server: on[0]}

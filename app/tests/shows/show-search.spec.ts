@@ -62,8 +62,9 @@ test.beforeAll(async ({ browser }) => {
 
 test('the owner adds Moss Parade with every season kept', async () => {
 	await openFromSearch(page, 'moss parade', 'Moss Parade', 'show');
+	// The button comes with the show's lookup, a moment after the heading.
 	const add = page.getByRole('button', { name: 'Add Moss Parade' });
-	if (await add.count()) {
+	if (await add.waitFor({ timeout: 5000 }).then(() => true, () => false)) {
 		await add.click();
 		const dialog = page.getByRole('dialog');
 		await expect(dialog.getByTestId('no-show-search')).toContainText('Tick Search when added to start now');

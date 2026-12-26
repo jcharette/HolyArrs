@@ -1,6 +1,6 @@
 // Adding a built-in site with one press, and the small line that says what it serves.
 import { api } from '../core/api.ts';
-import { lang, t } from '../core/i18n/i18n.svelte.ts';
+import { appLocale, t } from '../core/i18n/i18n.svelte.ts';
 import { serverWords } from '../core/i18n/server-words.ts';
 import { plainMessage } from '../core/settings.ts';
 import { toasts } from '../core/toasts.svelte.ts';
@@ -41,7 +41,7 @@ export function siteFacts(s: SiteChoice): string {
 
 function languageName(code: string): string {
 	try {
-		return new Intl.DisplayNames([lang.value], { type: 'language' }).of(code) ?? code;
+		return new Intl.DisplayNames([appLocale() ?? 'en'], { type: 'language' }).of(code) ?? code;
 	} catch {
 		return code;
 	}

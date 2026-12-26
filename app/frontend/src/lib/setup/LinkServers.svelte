@@ -323,7 +323,7 @@
 		.llogo { width: clamp(28px, 5.5vh, 56px); height: clamp(28px, 5.5vh, 56px); }
 		.llogo svg, .llogo img { width: 85%; height: 85%; }
 		.lwords .lname { font-size: clamp(16px, 2.3vh, 20px); }
-		.lwords .desc { max-width: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+		.lwords .desc { max-width: none; white-space: nowrap; min-width: 0; overflow: clip visible; text-overflow: ellipsis; }
 	}
 	/* Short screens: less room around the heading and step bar, and below 740 px only the names. */
 	@media (min-width: 641px) and (max-height: 820px) {

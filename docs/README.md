@@ -41,7 +41,7 @@ Writing code for HolyArrs? Go to [For developers](#for-developers).
 | Server setup | [Environment variables](reference/env-vars.md), [outside addresses](run/outside-hosts.md), [own certificates](run/own-certificates.md), [probes](run/probes.md), [Proxmox](run/proxmox.md) |
 | Health | [Health checks](run/health.md), [logs](run/logs.md), [schedules](run/schedules.md) |
 | Updates | [Updates](run/updates.md) |
-| Plugins and remote access | [Plugins](run/plugins.md), [remote access with Tailscale](run/remote-access.md) |
+| Plugins and remote access | [Plugins](run/plugins.md), [remote access with Tailscale](run/remote-access.md), [reverse proxy on the internet](run/reverse-proxy.md) |
 
 ## Platforms
 

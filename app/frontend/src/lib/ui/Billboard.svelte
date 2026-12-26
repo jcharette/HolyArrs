@@ -295,7 +295,7 @@
 		/* The buttons after the menu share one row in long languages too: they split the room and cut their words if they must. */
 		/* Full width first so a row wraps before a caption is cut ("Followi…"); only a single long word still shortens. */
 		.actions :global(.ui-act:not(.primary):not(.round)) { flex: 0 1 auto; min-width: 0; padding-inline: 12px; }
-		.actions :global(.ui-act:not(.primary):not(.round) .cap) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+		.actions :global(.ui-act:not(.primary):not(.round) .cap) { min-width: 0; overflow: clip visible; text-overflow: ellipsis; }
 	}
 	/* Short landscape windows (phones sideways): the hero never pushes its buttons below the fold. */
 	@media (max-height: 560px) and (orientation: landscape) {

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { duration } from '#lib/core/format.ts';
-	import { lang, t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { appLocale, t } from '#lib/core/i18n/i18n.svelte.ts';
 
 	type Connection = 'lan' | 'wan' | 'relay';
 	type Details = {
@@ -30,7 +30,7 @@
 	const resolution = $derived(ratio(details.source_resolution, details.output_height ? details.output_height + 'p' : undefined).replaceAll('P', 'p'));
 	const audio = $derived(ratio(details.source_audio, details.output_audio));
 	const video = $derived(ratio(details.source_video, details.output_video));
-	const bandwidth = $derived(details.bandwidth_kbps ? '≈ ' + (details.bandwidth_kbps / 1000).toLocaleString(lang.value, { maximumFractionDigits: 2 }) + ' Mb/s' : '');
+	const bandwidth = $derived(details.bandwidth_kbps ? '≈ ' + (details.bandwidth_kbps / 1000).toLocaleString(appLocale(), { maximumFractionDigits: 2 }) + ' Mb/s' : '');
 
 	function decision(value?: string): string {
 		switch (value?.toLowerCase()) {
@@ -60,7 +60,7 @@
 		{/if}
 		{#if !details.no_buffering}
 		<dt>{t('settings.mediaServers.playback.state.buffering')}</dt>
-		<dd data-testid="buffering-observed">≈ {duration(details.buffer_ms / 1000)} · {details.buffer_events.toLocaleString(lang.value)}×</dd>
+		<dd data-testid="buffering-observed">≈ {duration(details.buffer_ms / 1000)} · {details.buffer_events.toLocaleString(appLocale())}×</dd>
 		{/if}
 	</dl>
 </details>

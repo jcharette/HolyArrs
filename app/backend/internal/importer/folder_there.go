@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
@@ -25,14 +26,24 @@ var ErrFolderNotThere = errors.New("the Library folder is not there")
 // fails. So does one with nothing in it but HolyArrs's own holding folder
 // while the Library knows files in it (present ones or held ones): that is
 // how a share looks when the folder is its mount point and it is not mounted.
-// A new, empty Library folder the Library knows nothing in passes.
-func FolderThere(ctx context.Context, db database.Querier, lf mediafiles.LibraryFolder) error {
+// So does a folder that lost its marker (see otherDrive), which also tells a
+// new Library folder without files from the empty one under its drive. made are
+// files put there just now, which prove nothing.
+func FolderThere(ctx context.Context, db database.Querier, lf mediafiles.LibraryFolder, made ...string) error {
 	st, err := os.Stat(lf.Path)
 	if err != nil || !st.IsDir() {
 		return &NotThereError{Reason: "the folder is not there", Path: lf.Path}
 	}
+	if other, err := otherDrive(ctx, db, lf, made...); err != nil {
+		return err
+	} else if other {
+		return &NotThereError{Reason: OtherDriveReason, Path: lf.Path, OtherDrive: true}
+	}
 	if !onlyOwnEntries(lf.Path) {
 		return nil
+	}
+	if chosen, err := ChosenDrive(ctx, db, lf); err != nil || chosen {
+		return err
 	}
 	n, err := mediafiles.KnownFilesIn(ctx, db, lf.ID, HoldingDir+"/")
 	if err != nil {
@@ -53,7 +64,7 @@ func FolderThere(ctx context.Context, db database.Querier, lf mediafiles.Library
 			return nil
 		}
 	}
-	return &NotThereError{Reason: "the folder is empty", Path: lf.Path, Known: n}
+	return &NotThereError{Reason: "the folder is empty", Path: lf.Path, Known: n, OtherDrive: true}
 }
 
 // NotThereError is ErrFolderNotThere with why, in the words the rescan
@@ -61,6 +72,9 @@ func FolderThere(ctx context.Context, db database.Querier, lf mediafiles.Library
 type NotThereError struct {
 	Reason, Path string
 	Known        int // files the Library knows in it
+	// OtherDrive: a folder is there, but not the one HolyArrs used before. A
+	// person can say it is right.
+	OtherDrive bool
 }
 
 func (e *NotThereError) Error() string {
@@ -68,6 +82,10 @@ func (e *NotThereError) Error() string {
 }
 
 func (e *NotThereError) Unwrap() error { return ErrFolderNotThere }
+
+// OnlyOwnEntries says a Library folder is missing, empty, or holds only what
+// HolyArrs itself makes there.
+func OnlyOwnEntries(dir string) bool { return onlyOwnEntries(dir) }
 
 // onlyOwnEntries reports whether dir holds nothing but what HolyArrs itself
 // makes there (the holding folder, check probes). It reads a few entries at a
@@ -81,7 +99,7 @@ func onlyOwnEntries(dir string) bool {
 	for {
 		names, err := f.Readdirnames(16)
 		for _, name := range names {
-			if name != HoldingDir && name != GoneDir && name != ProcessingDir && !strings.HasPrefix(name, ".holyarrs-check-") && !strings.HasPrefix(name, ".holyarrs-link-") {
+			if name != HoldingDir && name != GoneDir && name != ProcessingDir && !strings.HasPrefix(name, ".holyarrs-check-") && !strings.HasPrefix(name, ".holyarrs-link-") && !IsMarker(name) {
 				return false
 			}
 		}
@@ -110,4 +128,91 @@ func (im *Importer) folderThere(ctx context.Context, lf mediafiles.LibraryFolder
 		}
 	}
 	return err
+}
+
+// placeFiles puts the files of an import in place and looks after each one
+// whether the drive is still there. When it went away, that file is on the disk
+// under it: nothing is written down then, and the import does it again once the
+// drive is back. A file that was moved goes back at once, while it can still be
+// reached.
+func (im *Importer) placeFiles(ctx context.Context, lf mediafiles.LibraryFolder, imp *mediafiles.Import, plan []mediafiles.PlanStep, resumable map[string]time.Time) error {
+	proof := imp.Result
+	res, err := execute(plan, trackCopy(*imp.DownloadID, im.Ops), resumable, func(target string) error { return im.landed(ctx, lf, imp, target) })
+	imp.Result = res
+	keepProof(imp.Result, proof)
+	if err != nil {
+		log.Printf("importer: download %d waits: %v", *imp.DownloadID, err)
+		restoreMoves(imp)
+	}
+	return err
+}
+
+// landed says a file that was just placed is in the Library folder, not on the
+// disk under it. made is as in FolderThere.
+func (im *Importer) landed(ctx context.Context, lf mediafiles.LibraryFolder, imp *mediafiles.Import, target string, made ...string) error {
+	seen, err := driveSeen(ctx, im.Store.Read(), lf, imp)
+	if err == nil && !seen {
+		err = FolderThere(ctx, im.Store.Read(), lf, made...)
+	}
+	if err != nil {
+		return err
+	}
+	if _, err := os.Lstat(target); err != nil { // the drive is back already
+		return &NotThereError{Reason: "the folder is not there", Path: lf.Path}
+	}
+	return nil
+}
+
+// stillThere looks a last time before the import is written down: the drive can
+// go away after the last file too, while subtitles and other files follow.
+func (im *Importer) stillThere(ctx context.Context, lf mediafiles.LibraryFolder, imp *mediafiles.Import, by domain.Actor) error {
+	seen, err := driveSeen(ctx, im.Store.Read(), lf, imp)
+	if err == nil && !seen {
+		err = im.folderThere(ctx, lf, false, *imp.DownloadID, by)
+	}
+	if err == nil && crashAt != nil {
+		err = crashAt("placed")
+	}
+	return err
+}
+
+// driveSeen says the drive an import started on is still there: its marker is,
+// or an old copy the import set aside. With that copy aside, the folder can
+// look empty.
+func driveSeen(ctx context.Context, db database.Querier, lf mediafiles.LibraryFolder, imp *mediafiles.Import) (bool, error) {
+	name, err := mediafiles.FolderMarker(ctx, db, lf.ID)
+	if err != nil || name != "" && markerSeen(lf.Path, name) {
+		return err == nil, err
+	}
+	for _, r := range imp.Result {
+		if r.HeldAside != "" {
+			if _, err := os.Lstat(r.HeldAside); err == nil {
+				return true, nil
+			}
+		}
+	}
+	return false, nil
+}
+
+// placeByHand is place for a file a person imports. When the drive went away
+// meanwhile, the file it made goes again and the original stays. held is where
+// the old copy was set aside, if there was one.
+func (im *Importer) placeByHand(ctx context.Context, lf mediafiles.LibraryFolder, held string, st mediafiles.PlanStep, ops Ops) mediafiles.PlaceResult {
+	_, before := os.Lstat(st.TargetPath)
+	var made []string
+	if errors.Is(before, os.ErrNotExist) {
+		made = []string{filepath.Clean(st.TargetPath)}
+	}
+	res := place(st, ops, time.Time{})
+	if res.Outcome != "placed" {
+		return res
+	}
+	aside := &mediafiles.Import{Result: []mediafiles.PlaceResult{{HeldAside: held}}}
+	if err := im.landed(ctx, lf, aside, st.TargetPath, made...); err != nil {
+		for _, p := range made {
+			_ = os.Remove(p)
+		}
+		return mediafiles.PlaceResult{SourceFile: st.SourceFile, PlacedBy: "none", Outcome: "refused", Error: err.Error()}
+	}
+	return res
 }

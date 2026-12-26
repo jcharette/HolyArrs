@@ -11,6 +11,7 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
@@ -311,7 +312,8 @@ func (m *Manager) removeSeeded(ctx context.Context, dr domain.Downloader, e Engi
 
 // keepFilesWhy says why a seeded torrent's files must stay, or "" when they
 // may go: never when a Library folder is in or around them, when they are a
-// whole save folder, or when another torrent in the client uses them.
+// whole save folder, when another torrent in the client uses them, or when
+// they are in or around HolyArrs's own data.
 func (m *Manager) keepFilesWhy(ctx context.Context, e Engine, dr domain.Downloader, j Job) string {
 	content := contentOf(j)
 	if content == "" {
@@ -335,14 +337,20 @@ func (m *Manager) keepFilesWhy(ctx context.Context, e Engine, dr domain.Download
 		}
 	}
 	// Usenet jobs never share their files with another job.
-	if dr.Protocol == "usenet" {
-		return ""
+	if dr.Protocol != "usenet" {
+		all, err := m.clientJobs(ctx, e, dr)
+		if err != nil {
+			return cantCheckShared
+		}
+		if why := sharedWhy(dr, all, j, func(Job) bool { return false }); why != "" {
+			return why
+		}
 	}
-	all, err := m.clientJobs(ctx, e, dr)
-	if err != nil {
-		return cantCheckShared
+	// Last, since it looks at the disk.
+	if importer.OwnData(local) {
+		return local + nearOwnData
 	}
-	return sharedWhy(dr, all, j, func(Job) bool { return false })
+	return ""
 }
 
 // contentOf is where a job's data is, as the client sees it.

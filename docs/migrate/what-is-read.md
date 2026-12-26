@@ -47,7 +47,7 @@ Reads from a backup save no key.
 | Prowlarr | Indexers, app links, sync profiles, indexer proxies, download clients, notifications. |
 | Bazarr | Enabled languages, language profiles, enabled subtitle sites, default profiles. |
 | qBittorrent, SABnzbd | Address, port, user name, download folders, categories and (SABnzbd) usenet servers. |
-| Seerr, Overseerr | People (name, email, role, permissions, request limits), default limits, and every waiting or approved request: who asked, when, for what. Finished and turned-down requests are only counted. Avatars are not read. |
+| Seerr, Overseerr | People (name, email, role, permissions, request limits), default limits, and every waiting, approved or finished request: who asked, when, for what. Failed and turned-down requests are only counted. Avatars are not read. |
 
 Reading more than is imported is on purpose: everything read but not imported shows on the **not imported** list with its reason.
 

@@ -105,7 +105,7 @@
 	.ic { display: inline-flex; flex: none; color: var(--text-muted); }
 	.tx { display: grid; gap: 3px; flex: 1; min-width: 0; }
 	b { font: 600 15px/1.2 var(--font-ui); }
-	small { color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	small { color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); min-width: 0; overflow: clip visible; text-overflow: ellipsis; white-space: nowrap; }
 	time { flex: none; margin-inline-start: auto; color: var(--text-muted); font: 500 14px/1.2 var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
 	.sr.bad .ic, .sr.bad b, .sr.bad small { color: var(--wait-text); }
 	.sr.bad small { opacity: .85; }

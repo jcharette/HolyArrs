@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Abaxhasi"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.4.14: ishesha kakhulu ngemitapo emikhulu, izingxenye eziningi ze-app ngolimi lwakho.** Ukuskena kabusha, ukungenisa ne-Izilungiselelo kuthatha isikhathi esincane kakhulu, amafayela abiza isizini ngegama layo afika esiqephini esifanele, futhi ungashintsha ukuthi yiliphi ifilimu, uhlelo noma umculi isihloko esifaniswe naye. [Bona okusha](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.15: amafayela akho ahlala ephephile, nezilimi ezintsha ezinhlanu.** Uma ukuthuthwa kwefayela noma ukushintshwa kwalo ngekhophi engcono kuphazamiseka phakathi nendawo, awusalahlekelwa yifayela. Imithetho ethi "Akukaze kubukwe" ibala izinsuku kusukela osukwini ifayela elifike ngalo, futhi i-app manje itholakala nangesi-Belarusian, ngesi-Irish, ngesi-Luxembourgish, ngesi-Maltese nangesi-Norwegian Nynorsk. [Bona okusha](https://holyarrs.com/whats-new/)
 
 > Wonke ama-poster, ama-trailer nezikolo ku-HolyArrs yakho kuvela kuseva engiyiqhuba futhi ngiyikhokhele ngokwami, ngakho ihlala imahhala kuwo wonke umuntu. Uma i-HolyArrs yenze ubusuku bakho be-movie baba ngcono kancane, umxhasi ugcina izibani zikhanya kithi sonke 💛
 >

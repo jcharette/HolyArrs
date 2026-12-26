@@ -25,7 +25,7 @@ HolyArrs keeps one free space reading a day for each Library folder, taken from 
 |---|---|---|---|
 | Config folder | `/config` is mapped to a host folder or named volume | | `/config` is not mapped to a host folder or named volume. Everything is lost when the container is removed. See [Forgot to map /config?](../start/install.mdx#forgot-to-map-config) |
 | Config folder space | Room to spare | Under 1 GB free on its disk | Under 256 MB free. HolyArrs cannot save anything when it is full |
-| Library folder | There and writable | On another disk than downloads, so imports are copied | Gone (disk or share not mounted) or not writable |
+| Library folder | There and writable | On another disk than downloads, so imports are copied | Gone (disk or share not mounted), not writable, or it is empty or does not look like the drive used before |
 | Free space | Room to spare | Under the warning size (1024 MB by default), or the disk is full within the warning days (14 by default) | An import was refused moments ago for space |
 | Indexer | Working, or paused by you | Cannot be reached, or refused its key | |
 | Downloader | Working, or paused by you | Does not answer, or refused the sign-in | |
@@ -69,7 +69,7 @@ The update settings live on the same card; see [Updates](updates.md#choices).
 
 **Symptom:** a Library folder shows broken after a reboot.
 **Cause:** the disk or share was not mounted when HolyArrs started.
-**Fix:** mount it, then select **Check again**.
+**Fix:** mount it, then select **Check again**. In Docker, restart the container after mounting it. For a new drive, see [When a drive is not mounted](../library/folders.md#when-a-drive-is-not-mounted).
 
 **Symptom:** the key kit warning stays.
 **Cause:** saved passwords and backups have gone 7 days without a key kit for the current master key.

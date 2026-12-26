@@ -203,7 +203,7 @@
 	.tile.att { padding-inline: 10px; position: relative; overflow: hidden; }
 	@media (max-width: 767px) { .tile.att { padding-inline: 6px; } }
 	.head { display: flex; align-items: center; gap: 10px; min-width: 0; }
-	.lab { flex: 1; min-width: 0; margin: 0; font: 600 14px / 1.3 var(--font-ui); letter-spacing: -0.005em; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.lab { flex: 1; min-width: 0; margin: 0; font: 600 14px / 1.3 var(--font-ui); letter-spacing: -0.005em; color: var(--text); overflow: clip visible; text-overflow: ellipsis; white-space: nowrap; }
 	.num, .word { margin-top: auto; }
 	.num { font: 800 40px / 1 var(--font-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 	.num small { margin-inline-start: 5px; font: 500 13px / 1 var(--font-ui); letter-spacing: 0; color: var(--text-muted); }
@@ -265,7 +265,7 @@
 		.tile { padding-inline: 14px; }
 		.head { gap: 8px; }
 		.lab { font-size: 13px; }
-		.word { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+		.word { font-size: 16px; white-space: nowrap; overflow: clip visible; text-overflow: ellipsis; }
 		.num { font-size: 32px; }
 	}
 	@container home (max-width: 760px) {
@@ -275,7 +275,7 @@
 		.num { font-size: 30px; }
 		.num small { font-size: 12px; margin-inline-start: 4px; }
 		.word { font-size: 17px; }
-		.sm { line-height: 1.3; display: block; white-space: nowrap; text-overflow: ellipsis; }
+		.sm { line-height: 1.3; display: block; white-space: nowrap; overflow: clip visible; text-overflow: ellipsis; }
 		.dl .num, .dl > .word { margin-top: 10px; }
 		.flow { margin-top: 10px; }
 		.flow li { padding: 7px 10px; }

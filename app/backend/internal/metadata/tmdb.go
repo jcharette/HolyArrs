@@ -63,6 +63,8 @@ type TMDB struct {
 	mu         sync.Mutex
 	last       time.Time
 	lastAhead  time.Time
+	pages      turns // requests waiting for a slot (wait)
+	ahead      turns // the same for fetch-ahead
 	cache      map[string]cached
 	refreshing map[string]bool
 	hold       serviceHold
@@ -123,34 +125,38 @@ func (t *TMDB) base() string {
 }
 
 // wait spaces requests by Gap, and fetch-ahead requests by AheadGap too.
+// People who wait take turns.
 func (t *TMDB) wait(ctx context.Context) error {
 	gap := t.Gap
 	if gap <= 0 {
 		gap = 50 * time.Millisecond
 	}
-	t.mu.Lock()
-	next := t.last.Add(gap)
-	if now := time.Now(); next.Before(now) {
-		next = now
+	if !IsAhead(ctx) {
+		return t.pages.wait(ctx, func() (d time.Duration) {
+			t.mu.Lock()
+			defer t.mu.Unlock()
+			t.last, d = slot(t.last, gap)
+			return d
+		})
 	}
-	if IsAhead(ctx) {
-		ag := t.AheadGap
-		if ag <= 0 {
-			ag = 250 * time.Millisecond
+	ag := t.AheadGap
+	if ag <= 0 {
+		ag = 250 * time.Millisecond
+	}
+	return t.ahead.wait(ctx, func() time.Duration {
+		t.mu.Lock()
+		defer t.mu.Unlock()
+		a, d := slot(t.lastAhead, max(ag, gap))
+		if d > 0 {
+			return d
 		}
-		if a := t.lastAhead.Add(max(ag, gap)); a.After(next) {
-			next = a
+		l, d := slot(t.last, gap)
+		if d > 0 {
+			return d
 		}
-		t.lastAhead = next
-	}
-	t.last = next
-	t.mu.Unlock()
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-time.After(time.Until(next)):
-		return nil
-	}
+		t.lastAhead, t.last = a, l
+		return 0
+	})
 }
 
 // kept reads u's answer from memory, else from Disk when disk is set.

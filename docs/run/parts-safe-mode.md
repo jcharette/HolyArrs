@@ -116,7 +116,7 @@ Make a key in **Settings > API Keys** and send it in the `X-Api-Key` header.
 | `metrics_read` | The counts at `/metrics` only. For Prometheus. |
 | `calendar_read` | The calendar feed only. For calendar apps. |
 | `write` | Every change except admin routes and controls. |
-| `admin` | People, invites, request limits, API keys, password and two-factor, sign-in settings, backups. |
+| `admin` | People, invites, request limits, API keys, password and two-factor, sign-in settings, the outgoing proxy, backups. |
 | `control` | The controls on this page. Only the owner and admins can grant it. |
 | `all` | `read`, `write` and `admin`. Not `control`. |
 

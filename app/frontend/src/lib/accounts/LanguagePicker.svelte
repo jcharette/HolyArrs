@@ -253,7 +253,7 @@
 	.trigger:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.trigger.button { min-height: 36px; padding: 0 12px 0 14px; border-radius: var(--r-btn); background: var(--surface-2); font: var(--t-headline); font-size: 15px; white-space: nowrap; }
 	.trigger.icon { width: 44px; height: 44px; justify-content: center; border-radius: 50%; color: var(--text-muted); }
-	.cur { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.cur { min-width: 0; overflow: clip visible; text-overflow: ellipsis; white-space: nowrap; }
 
 	/* Menu's look: 36px one-line rows, tick column, small grey group names. */
 	.lp { display: flex; flex-direction: column; }

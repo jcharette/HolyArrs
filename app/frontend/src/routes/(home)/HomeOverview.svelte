@@ -418,7 +418,7 @@
 	.bento > :global(.banner) { grid-column: 1 / -1; }
 
 	.head { display: flex; align-items: center; gap: 10px; min-width: 0; }
-	.lab { flex: 1; min-width: 0; margin: 0; font: 600 14px / 1.3 var(--font-ui); letter-spacing: -0.005em; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.lab { flex: 1; min-width: 0; margin: 0; font: 600 14px / 1.3 var(--font-ui); letter-spacing: -0.005em; color: var(--text); overflow: clip visible; text-overflow: ellipsis; white-space: nowrap; }
 	.go { flex: none; display: inline-grid; color: var(--text-faint); transition: transform var(--dur) var(--ease-out), color var(--dur-fast) var(--ease-out); }
 	a.tile:hover .go { color: var(--text); transform: translateX(2px); }
 	.num, .word { margin-top: auto; }
@@ -457,7 +457,7 @@
 	.tile.art:has(.strips)::after { pointer-events: none; }
 	@media (hover: hover) and (pointer: fine) { .tile.art .strips img:hover { flex-grow: 4; } }
 	@media (prefers-reduced-motion: reduce) { .tile.art .strips img { transition: none; } }
-	.cal-word { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; pointer-events: none; }
+	.cal-word { white-space: nowrap; overflow: clip visible; text-overflow: ellipsis; max-width: 100%; pointer-events: none; }
 	.tile.art .lab, .tile.art .go { color: #fff; }
 	.tile.art .sm { color: rgb(255 255 255 / 82%); }
 
@@ -653,7 +653,7 @@
 		.tile { padding-inline: 14px; }
 		.head { gap: 8px; }
 		.lab { font-size: 13px; }
-		.word { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+		.word { font-size: 16px; white-space: nowrap; overflow: clip visible; text-overflow: ellipsis; }
 		.num { font-size: 32px; }
 	}
 	@container home (max-width: 760px) {
@@ -713,7 +713,7 @@
 }
 	/* Phones: a tile's small line stays on one line, so the two tiles side by side line up. */
 	@container home (max-width: 760px) {
-		.sm { display: block; white-space: nowrap; text-overflow: ellipsis; }
+		.sm { display: block; white-space: nowrap; overflow: clip visible; text-overflow: ellipsis; }
 	}
 	/* A small phone (360): the tile names still fit. */
 	@container home (max-width: 340px) {
@@ -749,7 +749,8 @@
 }
 	.dk-bar { display: flex; gap: 2px; width: 100%; height: 22px; flex: none; margin-top: 2px; }
 	.tile.stat > .num.dk-num { margin-top: auto; padding-top: 8px; }
-	.stat > .num + .sm.dk-sm { min-height: 0; flex: none; margin-bottom: 4px; }
+	/* Taller lines (Odia, Hindi) take their room from the gap above, so the bar stays inside the tile. */
+	.stat > .num + .sm.dk-sm { min-height: 0; flex: none; padding-top: 1px; margin-top: calc(4px - 2 * (1lh - 1.3em)); margin-bottom: 4px; }
 	.dk-bar i { flex: 1 1 0; min-width: 24px; display: flex; align-items: center; justify-content: center; border-radius: calc(4px * var(--radius-scale, 1)); color: #0b1416; }
 	.dk-bar i:first-child { border-start-start-radius: calc(8px * var(--radius-scale, 1)); border-end-start-radius: calc(8px * var(--radius-scale, 1)); }
 	.dk-bar i:last-child { border-start-end-radius: calc(8px * var(--radius-scale, 1)); border-end-end-radius: calc(8px * var(--radius-scale, 1)); }

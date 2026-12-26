@@ -332,7 +332,7 @@ func findNumbers(s string, anime, show bool) (showHit, int, int, bool) {
 	}
 	for _, m := range reCross.FindAllStringSubmatchIndex(s, -1) {
 		season, ep := atoi(s[m[2]:m[3]]), atoi(s[m[4]:m[5]])
-		if ep == 264 || ep == 265 { // "5.1x264": channels then a codec
+		if ep == 264 || ep == 265 || season >= 1900 && season <= 1920 && ep >= 300 { // "5.1x264": channels then a codec; "1920x800": a frame size
 			continue
 		}
 		if i := m[2]; season == 0 && i >= 2 && s[i-1] == '.' && s[i-2] >= '1' && s[i-2] <= '9' { // "2.0x2": two 2.0 tracks
@@ -696,7 +696,7 @@ func parseShow(r *Result, h showHit, pre, post string, trailing []string, anime 
 	}
 	r.Title = sure(title)
 	r.KanaTitle = kanaReading(toks)
-	if h.kind == KindEpisode {
+	if h.kind == KindEpisode || h.kind == KindDaily {
 		n.Name = episodeName(post)
 	}
 	// " - Episode Title" after the episode number is how the old apps name
@@ -707,7 +707,7 @@ func parseShow(r *Result, h showHit, pre, post string, trailing []string, anime 
 	}
 	tags := splitTagPairs(reSeparators.Split(strings.TrimSpace(post), -1))
 	tags = slices.DeleteFunc(tags, func(t string) bool { return t == "" || t == "-" })
-	tags = append(tags, trailing...)
+	tags = append(dropNameWords(h.kind, tags), trailing...)
 	readTags(r, tags, flags, hints)
 	r.Fix = max(r.Fix, h.fix)
 	if anime && r.Source.Conf == Unknown {

@@ -196,6 +196,10 @@ func (r seerrReader) Read(ctx context.Context, src Source) (*Snapshot, error) {
 	if mErr == nil {
 		s.Settings = seerrDefaults(main)
 	}
+	there, err := r.seasonsThere(ctx, src, reqs, s)
+	if err != nil {
+		return nil, err
+	}
 	left := 0
 	for _, m := range reqs {
 		media := obj(m["media"])
@@ -206,9 +210,14 @@ func (r seerrReader) Read(ctx context.Context, src Source) (*Snapshot, error) {
 			left++
 			continue
 		}
+		completed := map[int]bool{}
 		for _, se := range list(m["seasons"]) {
-			rq.Seasons = append(rq.Seasons, int(num(obj(se)["seasonNumber"])))
+			n := smallInt(num(obj(se)["seasonNumber"]))
+			rq.Seasons = append(rq.Seasons, n)
+			completed[n] = num(obj(se)["status"]) == 5
 		}
+		sort.Ints(rq.Seasons)
+		rq.seasonsDone(num(m["status"]) == 5, completed, there[num(media["id"])])
 		rq.ByName = names[rq.By]
 		s.Requests = append(s.Requests, rq)
 	}
@@ -284,12 +293,13 @@ func seerrUser(m map[string]any) User {
 func seerrRequest(id, status int64, mediaType string, media map[string]any, by, decided int64, fourK bool, created, updated string) (Request, bool) {
 	state := requestStates[status]
 	// Completed requests and approved ones whose title is there (media
-	// status 4 partly or 5 fully available) are finished history.
+	// status 5, or 4 for partly) are finished history. For a show the seasons
+	// asked for decide: see seasonsDone.
 	ms := num(media["status"])
 	if fourK {
 		ms = num(media["status4k"])
 	}
-	done := status == 5 || state == "approved" && (ms == 4 || ms == 5)
+	done := status == 5 || state == "approved" && (ms == 5 || ms == 4 && mediaType != "tv")
 	if status == 5 {
 		state = "approved"
 	}
@@ -386,13 +396,30 @@ func (r seerrReader) fromBackup(ctx context.Context, src Source) (*Snapshot, err
 	for _, m := range media {
 		mediaByID[num(m["id"])] = m
 	}
-	seasons, err := t.rows(ctx, "season_request", "seasonNumber", "requestId")
+	seasons, err := t.rows(ctx, "season_request", "seasonNumber", "requestId", "status")
 	if err != nil {
 		return nil, err
 	}
-	byReq := map[int64][]int{}
+	byReq, completed := map[int64][]int{}, map[int64]map[int]bool{}
 	for _, m := range seasons {
-		byReq[num(m["requestId"])] = append(byReq[num(m["requestId"])], int(num(m["seasonNumber"])))
+		id, n := num(m["requestId"]), smallInt(num(m["seasonNumber"]))
+		byReq[id] = append(byReq[id], n)
+		if completed[id] == nil {
+			completed[id] = map[int]bool{}
+		}
+		completed[id][n] = num(m["status"]) == 5
+	}
+	there := map[int64]seasonStates{}
+	if t.exists(ctx, "season") {
+		rows, err := t.rows(ctx, "season", "mediaId", "seasonNumber", "status", "status4k")
+		if err != nil {
+			return nil, err
+		}
+		for _, m := range rows {
+			st := there[num(m["mediaId"])]
+			st.add(m)
+			there[num(m["mediaId"])] = st
+		}
 	}
 	reqs, err := t.rows(ctx, "media_request", "id", "status", "type", "is4k", "mediaId", "requestedById", "modifiedById", "createdAt", "updatedAt")
 	if err != nil {
@@ -413,6 +440,7 @@ func (r seerrReader) fromBackup(ctx context.Context, src Source) (*Snapshot, err
 		}
 		rq.Seasons = byReq[rq.SourceID]
 		sort.Ints(rq.Seasons)
+		rq.seasonsDone(num(m["status"]) == 5, completed[rq.SourceID], there[num(m["mediaId"])])
 		rq.ByName = names[rq.By]
 		s.Requests = append(s.Requests, rq)
 	}

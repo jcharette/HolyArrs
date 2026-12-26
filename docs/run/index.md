@@ -24,6 +24,7 @@ Keep a running HolyArrs updated, backed up and healthy.
 
 - [NAS, Synology and Unraid](platforms.md): one shared media mount.
 - [Reverse proxy and URL base](url-base.md): serve HolyArrs under a path.
+- [Reverse proxy on the internet](reverse-proxy.md): let family and friends in through Caddy, Traefik, Nginx or Cloudflare Tunnel.
 - [Portable build](portable.md): run without Docker on Linux or Windows.
 - [Remote access](remote-access.md): reach HolyArrs from your devices anywhere through Tailscale.
 - [Synology package](synology.md): experimental, installs from Package Center without Container Manager.

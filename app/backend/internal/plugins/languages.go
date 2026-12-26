@@ -24,7 +24,9 @@ import (
 // built into the app and never is one.
 var LanguageCodes = []string{"es", "es-419", "pt-br", "pt-pt", "fr", "de", "it", "nl", "sv", "nb", "da", "fi", "ru", "uk", "pl", "cs", "hu", "ro", "el",
 	"sk", "bg", "sr", "hr", "bs", "sl", "ca", "eu", "lt", "lv", "et", "is", "zh-cn", "zh-tw", "ja", "ko", "hi", "bn", "ta", "te", "ml", "id", "ms", "fil", "vi", "th", "tr", "he", "fa", "ar",
-	"ur", "ps", "mr", "gu", "kn", "pa", "ne", "si", "my", "km", "am", "sw", "zu", "af", "uz", "kk", "az", "ka", "hy", "mn", "sq", "mk", "gl", "cy", "fr-ca"}
+	"ur", "ps", "mr", "gu", "kn", "pa", "ne", "si", "my", "km", "am", "sw", "zu", "af", "uz", "kk", "az", "ka", "hy", "mn", "sq", "mk", "gl", "cy", "fr-ca",
+	"be", "ga", "lb", "mt", "nn", "eo", "ku", "ky", "lo", "tg",
+	"as", "ceb", "jv", "or", "su"}
 
 // Size caps for a pack: packed as sent, and unpacked.
 const (
@@ -59,6 +61,7 @@ type Languages struct {
 	// not installed yet; sizesAt is when they were last fetched.
 	sizes   map[string]int64
 	sizesAt time.Time
+	plain   plainPacks
 }
 
 type langFail struct {
@@ -506,7 +509,7 @@ func (l *Languages) Pack(code string) ([]byte, string, error) {
 		}
 		s := sha256.Sum256(packed)
 		if hex.EncodeToString(s[:]) == p.SHA256 {
-			plain, err := unpackPack(packed)
+			plain, err := l.plain.get(p.SHA256, packed)
 			if err != nil {
 				return nil, "", err
 			}

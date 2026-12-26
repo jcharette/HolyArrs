@@ -104,7 +104,7 @@ The list applies to everyone made from then on:
 
 ### Always get both copies
 
-In the person's editor, under **Qualities**, **Always get both copies** (movies and shows apart) makes each of their requests add the standard copy and the 4K copy. They send one request and pick nothing. It also works for requests made from their Plex watchlist, and it applies even without **Request 4K**, since you decided it for them. It shows once 4K requests are set up under **Settings > Requests**. The second copy is added when the request is approved.
+In the person's editor, under **Qualities**, **Always get both copies** (movies and shows apart) makes each of their requests add the standard copy and the 4K copy. They send one request and pick nothing. It also works for requests made from their Plex watchlist, and it applies even without **Request 4K**, since you decided it for them. It shows once 4K requests are set up under **Settings > Requests**. The second copy is added when the request is approved. Anime gets only the standard copy when its **4K copy** under **Anime** in **Settings > Requests** is **Never**.
 
 Without **Request 4K** a person does not see the 4K quality when asking, and HolyArrs refuses a 4K request from them. People who could already ask before **Request 4K** existed were given it on upgrade, so nobody loses 4K; everyone made afterwards starts without it unless you tick it here or on their invite. With **Request 4K** but not **4K requests approved without waiting**, their 4K requests wait for approval.
 

@@ -118,6 +118,7 @@ var RouteScopes = map[string]string{
 	"GET /api/v1/settings/old-app-api":                           webserver.ScopeAdmin,
 	"POST /api/v1/settings/old-app-api/keys/{side}":              webserver.ScopeAdmin,
 	"DELETE /api/v1/settings/old-app-api/keys/{side}":            webserver.ScopeAdmin,
+	"PUT /api/v1/settings/proxy":                                 webserver.ScopeAdmin, // the app proxy and its password
 
 	// Playback asks for an owner or admin browser session in the handler.
 	"GET /api/v1/media-servers/playback-sources":            webserver.ScopeAdmin,

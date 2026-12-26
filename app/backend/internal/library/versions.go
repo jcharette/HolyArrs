@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -669,15 +670,16 @@ func reallyGone(ctx context.Context, q database.Querier, folderID int64, paths [
 	return nil
 }
 
-// holdsSomething says whether the folder can be read and has an entry.
+// holdsSomething says whether the folder can be read and has an entry that is
+// not HolyArrs's marker file.
 func holdsSomething(dir string) bool {
 	f, err := os.Open(dir)
 	if err != nil {
 		return false
 	}
 	defer f.Close()
-	names, _ := f.Readdirnames(1)
-	return len(names) > 0
+	names, _ := f.Readdirnames(8)
+	return slices.ContainsFunc(names, func(n string) bool { return !importer.IsMarker(n) })
 }
 
 // Clock is the service's time now.

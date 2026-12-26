@@ -244,8 +244,8 @@ function shapedSlot(slot: string, v: string): string | undefined {
 		const key = exact.get(v) ?? lower.get(v.toLowerCase());
 		if (!key) return undefined;
 		const word = t(key);
-		// English writes a genre in lower case inside a title; German keeps its nouns capitalised.
-		return v === v.toLowerCase() && lang.value !== 'de' ? word.toLocaleLowerCase(appLocale()) : word;
+		// English writes a genre in lower case inside a title; German and Luxembourgish keep their nouns capitalised.
+		return v === v.toLowerCase() && lang.value !== 'de' && lang.value !== 'lb' ? word.toLocaleLowerCase(appLocale()) : word;
 	}
 	// Any other gap (a mood, a season, a place) must be a known line, so a title is never half English.
 	if (!exact.has(v) && lower.has(v.toLowerCase())) return shapedSlot('genre', v);
@@ -290,7 +290,7 @@ function language(v: string): string | undefined {
 	if (!languages) {
 		languages = new Map();
 		const en = new Intl.DisplayNames('en', { type: 'language' });
-		const codes = ['fil'];
+		const codes = ['fil', 'ceb'];
 		for (let a = 97; a <= 122; a++) for (let b = 97; b <= 122; b++) codes.push(String.fromCharCode(a, b));
 		for (const code of codes) {
 			try {

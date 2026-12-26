@@ -496,7 +496,7 @@ func (r *run) createAsk(it Item, row *domain.Ask, by int64, asked time.Time, exp
 		if _, err = tx.Exec("INSERT INTO ask_people (ask_id, user_id, asked_at, counted) VALUES (?, ?, ?, 0)", id, by, database.FormatTime(asked)); err != nil {
 			return err
 		}
-		baseline, _ := json.Marshal(askBaseline{UserID: by, AskedAt: database.FormatTime(asked), UserFingerprint: askerFP})
+		baseline, _ := json.Marshal(askBaseline{UserID: by, AskedAt: database.FormatTime(asked), UserFingerprint: askerFP, State: row.State})
 		return r.markTx(tx, it.Key, "ask", id, "", string(baseline))
 	})
 	return id, err
@@ -508,7 +508,6 @@ func (r *run) ask(it Item) (string, string) {
 		return ResSkipped, "its part is off"
 	}
 	tmdb := a.IDs["tmdb"]
-	existing := r.id(`SELECT id FROM asks WHERE kind = ? AND four_k = ? AND state IN ('asked', 'approved') AND (ref = ? OR (tmdb_id != '' AND tmdb_id = ?))`, a.Kind, a.FourK, a.Ref, tmdb)
 	var titleID int64
 	if a.Kind == "movie" {
 		titleID, _ = library.TitleByTMDB(r.ctx, r.m.Store.Read(), tmdb)
@@ -526,6 +525,7 @@ func (r *run) ask(it Item) (string, string) {
 			note = strings.TrimSpace(note + "; asked by " + a.ByName + " in " + a.App)
 		}
 	}
+	existing := r.askHere(it.Key, a, by)
 	if existing != 0 {
 		expectedAskFP, askIdentityErr := askIdentity(r.ctx, r.m.Store.Read(), existing)
 		expectedUserFP, userIdentityErr := r.expectedUserIdentity(a.By, by)
@@ -602,6 +602,27 @@ func (r *run) ask(it Item) (string, string) {
 	}
 	note = strings.Trim(note, "; ")
 	what := map[string]string{"asked": "waiting", "approved": "approved", "available": "done"}[state]
+	row := domain.Ask{Kind: a.Kind, TMDBID: tmdb, Name: it.Name, State: state, Note: clip(note, 300),
+		Ref: a.Ref, SourceIDs: a.IDs, Seasons: append([]int{}, a.Seasons...), Albums: []domain.AskAlbum{}, FourK: a.FourK}
+	if a.Kind == "movie" {
+		row.Seasons = []int{}
+	}
+	requests.ImportedQuality(&row)
+	if titleID != 0 {
+		row.TitleID = &titleID
+	}
+	if a.Kind == "show" && state == "approved" {
+		// Everything it asked for is on file: finished here too, with no
+		// "Ready to watch" for something that came with the move.
+		ready, err := requests.ShowIn(r.ctx, r.m.Store.Read(), row)
+		if err != nil {
+			return ResFailed, err.Error()
+		}
+		if ready {
+			state, row.State = "available", "available"
+			what = "done"
+		}
+	}
 	if r.dry {
 		if by < 0 {
 			return ResCreate, what + ", by the new person"
@@ -619,15 +640,7 @@ func (r *run) ask(it Item) (string, string) {
 	if timeErr != nil {
 		return ResFailed, "the import's stable request time was not found: " + timeErr.Error()
 	}
-	row := domain.Ask{Kind: a.Kind, TMDBID: tmdb, Name: it.Name, State: state, AskedBy: by, AskedAt: asked, Note: clip(note, 300),
-		Ref: a.Ref, SourceIDs: a.IDs, Seasons: append([]int{}, a.Seasons...), Albums: []domain.AskAlbum{}, FourK: a.FourK}
-	if a.Kind == "movie" {
-		row.Seasons = []int{}
-	}
-	requests.ImportedQuality(&row)
-	if titleID != 0 {
-		row.TitleID = &titleID
-	}
+	row.AskedBy, row.AskedAt = by, asked
 	r.askDetails(&row)
 	var decidedBy int64
 	var expectedDeciderFP string

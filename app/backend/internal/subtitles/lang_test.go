@@ -58,6 +58,33 @@ func TestLang_FileTag(t *testing.T) {
 	}
 }
 
+// A subtitle file whose language the app doesn't know isn't seen as the
+// video's own, so a rename or move leaves it behind.
+func TestLang_FileBesideInEachNewAppLanguage(t *testing.T) {
+	for _, c := range []struct{ code, three, name string }{
+		{"be", "bel", "Belarusian"}, {"ga", "gle", "Irish"}, {"lb", "ltz", "Luxembourgish"}, {"mt", "mlt", "Maltese"}, {"nn", "nno", "Norwegian Nynorsk"},
+		{"eo", "epo", "Esperanto"}, {"ku", "kur", "Kurdish"}, {"ky", "kir", "Kyrgyz"}, {"lo", "lao", "Lao"}, {"tg", "tgk", "Tajik"},
+		{"as", "asm", "Assamese"}, {"ceb", "ceb", "Cebuano"}, {"jv", "jav", "Javanese"}, {"or", "ori", "Odia"}, {"su", "sun", "Sundanese"},
+	} {
+		for _, in := range []string{c.code, c.three, c.name} {
+			if got := NormLanguage(in); got != c.code {
+				t.Errorf("%q: %q, want %q", in, got, c.code)
+			}
+		}
+		for _, tag := range []string{c.code, c.three} {
+			if h, ok := besideName("Movie (2010)", "Movie (2010)."+tag+".srt"); !ok || h.Language != c.code {
+				t.Errorf("Movie (2010).%s.srt: %+v %v", tag, h, ok)
+			}
+		}
+		if got := NormLanguage("kmr"); got != "ku" {
+			t.Errorf("kmr: %q, want ku", got)
+		}
+		if ThreeLetter(c.code) != c.three || LanguageName(c.code) != c.name {
+			t.Errorf("%s: %q %q", c.code, ThreeLetter(c.code), LanguageName(c.code))
+		}
+	}
+}
+
 // A pt wish is met by a pt-BR file beside the video, so nothing met today
 // becomes missing; a pt-br wish is not met by a plain pt file.
 func TestLang_MeetsUsesRegion(t *testing.T) {

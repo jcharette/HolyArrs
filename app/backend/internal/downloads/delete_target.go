@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 )
 
 // filesTarget is a torrent's data that HolyArrs may delete: rel inside root.
@@ -27,8 +28,8 @@ type deleteAsk struct {
 // safeDeleteTarget decides whether HolyArrs may delete a torrent's files after
 // the Downloader lets go of it. It only says yes for a file or folder named
 // like the torrent, inside the save folder or a path pair, that no other
-// torrent uses and that is not in or around a Library folder. Otherwise it
-// says why the files stay.
+// torrent uses and that is not in or around a Library folder or HolyArrs's own
+// data. Otherwise it says why the files stay.
 func safeDeleteTarget(a deleteAsk, keep []string) (filesTarget, string) {
 	content := a.content
 	if content == "" {
@@ -83,10 +84,16 @@ func safeDeleteTarget(a deleteAsk, keep []string) (filesTarget, string) {
 		if err != nil {
 			return filesTarget{}, err.Error()
 		}
+		if importer.OwnData(local) {
+			return filesTarget{}, local + nearOwnData
+		}
 		return filesTarget{root: root, rel: rel}, ""
 	}
 	return filesTarget{}, "they are at " + content + " on the " + a.client + " machine, outside HolyArrs's save folder and path pairs; add a path pair to reach them, or delete them by hand"
 }
+
+// nearOwnData ends the reason why files stay.
+const nearOwnData = " is in or around HolyArrs's own data"
 
 // nearLibrary reports whether local is in a Library folder or holds one, so
 // HolyArrs never deletes it.

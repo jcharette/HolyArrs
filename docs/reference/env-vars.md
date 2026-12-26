@@ -129,7 +129,7 @@ A bad setup stops HolyArrs from starting. Steps are in [Sign-in and passwords](.
 
 HolyArrs ignores `HTTP_PROXY`, `HTTPS_PROXY` and `ALL_PROXY`, in capitals or lowercase, on purpose. Before every outside connection, HolyArrs checks the real address it is about to reach, so that a lookup can never be steered to your local network. A proxy from the environment would connect for HolyArrs, to an address HolyArrs never sees, and that check would mean nothing.
 
-When one of them is set, the log says so at start and the doctor shows a warning under **Network**. Posters, metadata and update checks still connect directly, and fail where your network blocks them. To send outside calls through a proxy, the owner can set one in **Settings > General > Proxy** (HTTP, HTTPS or SOCKS5).
+When one of them is set, the log says so at start and the doctor shows a warning under **Network**. Posters, metadata and update checks still connect directly, and fail where your network blocks them. To send outside calls through a proxy, the owner can set one in **Settings > General > Proxy** (HTTP, HTTPS or SOCKS5). Saving it needs a password confirmation from the last 10 minutes, or an API key with the `admin` scope. The saved proxy password stays with its proxy: for another type, host or port, enter it again.
 
 What to do instead:
 

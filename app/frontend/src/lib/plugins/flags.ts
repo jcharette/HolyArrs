@@ -14,10 +14,19 @@ const star = (cx: number, cy: number, s: number, c: string) =>
 	}).join(' '), c);
 const nordic = (bg: string, cr: string, inner?: string) =>
 	r(0, 0, 30, 20, bg) + r(8, 0, 6, 20, cr) + r(0, 7, 30, 6, cr) + (inner ? r(9.5, 0, 3, 20, inner) + r(0, 8.5, 30, 3, inner) : '');
+/** A disc with n pointed rays. */
+const sun = (cx: number, cy: number, s: number, n: number, c: string, core = 0.62) =>
+	p(Array.from({ length: n * 2 }, (_, i) => {
+		const a = (Math.PI / n) * i - Math.PI / 2, d = i % 2 ? s * core : s;
+		return `${(cx + d * Math.cos(a)).toFixed(1)},${(cy + d * Math.sin(a)).toFixed(1)}`;
+	}).join(' '), c);
 const crescent = (x: number, y: number, s: number, c: string, bg: string) => o(x, y, s, c) + o(x + s * 0.3, y, s * 0.8, bg);
 
 const US = H(...Array.from({ length: 13 }, (_, i) => (i % 2 ? '#fff' : '#b22234'))) + r(0, 0, 12, 10.77, '#3c3b6e');
 const IN = H('#f93', '#fff', '#138808') + o(15, 10, 2.4, '#008') + o(15, 10, 1.9, '#fff') + o(15, 10, 0.5, '#008');
+const NO = nordic('#ba0c2f', '#fff', '#00205b');
+const ID = H('#ce1126', '#fff');
+const PH = H('#0038a8', '#ce1126') + p('0,0 17.3,10 0,20', '#fff') + o(5.5, 10, 2.2, '#fcd116') + star(1.8, 2.8, 1, '#fcd116') + star(1.8, 17.2, 1, '#fcd116') + star(14, 10, 1, '#fcd116');
 const ZA = r(0, 0, 30, 20, '#fff') + H('#e03c31', '#001489') + p('0,0 15,10 0,20', '#fff') + p('0,0 3,0 30,7 30,13 3,20 0,20 12,10', '#fff')
 	+ p('0,2 13,10 0,18', '#007749') + p('0,3.5 11,10 0,16.5', '#ffb81c') + p('0,5 9,10 0,15', '#000') + r(13, 7.5, 17, 5, '#007749');
 
@@ -33,7 +42,7 @@ const F: Record<string, string> = {
 	it: V('#009246', '#fff', '#ce2b37'),
 	nl: H('#ae1c28', '#fff', '#21468b'),
 	sv: nordic('#006aa7', '#fecc00'),
-	nb: nordic('#ba0c2f', '#fff', '#00205b'),
+	nb: NO, nn: NO,
 	da: nordic('#c8102e', '#fff'),
 	fi: nordic('#fff', '#002f6c'),
 	is: nordic('#02529c', '#fff', '#dc1e35'),
@@ -57,15 +66,27 @@ const F: Record<string, string> = {
 	lt: H('#fdb913', '#006a44', '#c1272d'),
 	lv: H('#9e3039', '#9e3039', '#fff', '#9e3039', '#9e3039'),
 	et: H('#0072ce', '#000', '#fff'),
+	be: r(0, 0, 30, 20, '#ce1720') + r(0, 13.33, 30, 6.67, '#007c30') + r(0, 0, 3.6, 20, '#fff') + [0, 5, 10, 15].map((y) => p(`1.8,${y + 0.3} 3.2,${y + 2.5} 1.8,${y + 4.7} 0.4,${y + 2.5}`, '#ce1720') + r(1.4, y + 2.1, 0.8, 0.8, '#fff')).join(''),
+	ga: V('#169b62', '#fff', '#ff883e'),
+	lb: H('#ed2939', '#fff', '#00a1de'),
+	mt: V('#fff', '#cf142b') + r(4.1, 2, 1.8, 6, '#96918f') + r(2, 4.1, 6, 1.8, '#96918f') + o(5, 5, 0.9, '#cf142b'),
+	// The green star of the Esperanto movement, and the Kurdish flag: neither stands for a state.
+	eo: r(0, 0, 30, 20, '#090') + r(0, 0, 10, 10, '#fff') + star(5, 5.3, 4.2, '#090'),
+	ku: H('#ed2024', '#fff', '#278e43') + sun(15, 10, 5, 21, '#febd11'),
+	ky: r(0, 0, 30, 20, '#e8112d') + sun(15, 10, 6.4, 40, '#ffef00', 0.8) + o(15, 10, 4, '#e8112d') + o(15, 10, 3.4, '#ffef00')
+		+ '<path d="M12 8.6q3.6 1 5.2 4.2M12.9 7.4q3.4 1.2 5 4.4M18 8.6q-3.6 1-5.2 4.2M17.1 7.4q-3.4 1.2-5 4.4" stroke="#e8112d" stroke-width="0.5" fill="none"/>',
+	lo: r(0, 0, 30, 20, '#ce1126') + r(0, 5, 30, 10, '#002868') + o(15, 10, 4, '#fff'),
+	tg: r(0, 0, 30, 20, '#fff') + r(0, 0, 30, 5.71, '#c00') + r(0, 14.29, 30, 5.71, '#060') + p('13.1,12.6 12.6,10.2 13.9,11 15,9.6 16.1,11 17.4,10.2 16.9,12.6', '#f8c300')
+		+ [[11.4, 11], [11.9, 9.3], [13.2, 8], [15, 7.5], [16.8, 8], [18.1, 9.3], [18.6, 11]].map(([x, y]) => star(x, y, 0.8, '#f8c300')).join(''),
 	'zh-cn': r(0, 0, 30, 20, '#de2910') + star(5, 5, 3, '#ffde00') + star(10, 2, 1, '#ffde00') + star(12, 4, 1, '#ffde00') + star(12, 7, 1, '#ffde00') + star(10, 9, 1, '#ffde00'),
 	'zh-tw': r(0, 0, 30, 20, '#fe0000') + r(0, 0, 15, 10, '#000095') + o(7.5, 5, 3.2, '#fff') + o(7.5, 5, 2.2, '#000095') + o(7.5, 5, 1.8, '#fff'),
 	ja: r(0, 0, 30, 20, '#fff') + o(15, 10, 6, '#bc002d'),
 	ko: r(0, 0, 30, 20, '#fff') + '<path d="M10 10a5 5 0 0 1 10 0z" fill="#cd2e3a"/><path d="M10 10a5 5 0 0 0 10 0z" fill="#0047a0"/>'
 		+ r(3, 3, 4, 1, '#000') + r(23, 3, 4, 1, '#000') + r(3, 16, 4, 1, '#000') + r(23, 16, 4, 1, '#000') + r(3, 4.6, 4, 1, '#000') + r(23, 14.4, 4, 1, '#000'),
-	hi: IN, bn: H('#006a4e') + o(13.5, 10, 6, '#f42a41'), ta: IN, te: IN, ml: IN, mr: IN, gu: IN, kn: IN, pa: IN,
-	id: H('#ce1126', '#fff'),
+	hi: IN, bn: H('#006a4e') + o(13.5, 10, 6, '#f42a41'), ta: IN, te: IN, ml: IN, mr: IN, gu: IN, kn: IN, pa: IN, as: IN, or: IN,
+	id: ID, jv: ID, su: ID,
 	ms: H(...Array.from({ length: 14 }, (_, i) => (i % 2 ? '#fff' : '#cc0001'))) + r(0, 0, 15, 11.4, '#010066') + crescent(5.5, 5.7, 4, '#fc0', '#010066') + star(10.5, 5.7, 2.6, '#fc0'),
-	fil: H('#0038a8', '#ce1126') + p('0,0 17.3,10 0,20', '#fff') + o(5.5, 10, 2.2, '#fcd116') + star(1.8, 2.8, 1, '#fcd116') + star(1.8, 17.2, 1, '#fcd116') + star(14, 10, 1, '#fcd116'),
+	fil: PH, ceb: PH,
 	vi: r(0, 0, 30, 20, '#da251d') + star(15, 10.5, 6, '#ff0'),
 	th: H('#a51931', '#f4f5f8', '#2d2a4a', '#2d2a4a', '#f4f5f8', '#a51931'),
 	tr: r(0, 0, 30, 20, '#e30a17') + crescent(11, 10, 5, '#fff', '#e30a17') + star(17.5, 10, 2.5, '#fff'),
