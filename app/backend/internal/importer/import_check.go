@@ -16,6 +16,7 @@ import (
 
 func guardPlanWith(plan []mediafiles.PlanStep, lib string, cands []Candidate, rules FileRules, base map[string]int64) (*SpaceError, map[string]int64) {
 	var lowSpace *SpaceError
+	var short int64 // what the refused files take
 	reserved := map[string]int64{}
 	mine := map[string]int64{}
 	for k, n := range base {
@@ -43,7 +44,11 @@ func guardPlanWith(plan []mediafiles.PlanStep, lib string, cands []Candidate, ru
 				continue // a run that was cut off already copied it there: place compares the two
 			}
 			if err := checkSpaceReserved(dir, size, reserved[key], rules.MinFreeMB); err != nil {
-				errors.As(err, &lowSpace)
+				var se *SpaceError
+				if errors.As(err, &se) && (lowSpace == nil || se.Need < lowSpace.Need) {
+					lowSpace = se // the smallest: the first that fits once there is more room
+				}
+				short += size
 				plan[i].Method, plan[i].TargetPath = "refuse", ""
 				plan[i].Why = append([]string{err.Error()}, plan[i].Why...)
 				continue
@@ -53,6 +58,12 @@ func guardPlanWith(plan []mediafiles.PlanStep, lib string, cands []Candidate, ru
 				mine[key] += size
 			}
 		}
+	}
+	if lowSpace != nil {
+		for _, n := range mine {
+			short += n
+		}
+		lowSpace.Rest = short - lowSpace.Need
 	}
 	return lowSpace, mine
 }
@@ -129,7 +140,7 @@ func hasMain(plan []mediafiles.PlanStep) bool {
 
 func (im *Importer) lowSpace(ctx context.Context, se *SpaceError, slotID, titleID, dlID int64, by domain.Actor) {
 	e := &domain.Event{Actor: by, Kind: domain.EventFreeSpaceLow, TitleID: &titleID, SlotID: &slotID, DownloadID: &dlID, Summary: "Import refused: " + se.Error(),
-		Data: map[string]any{"folder": se.Dir, "free": se.Free, "need": se.Need, "keep": se.Keep}, GroupKey: "slot:" + strconv.FormatInt(slotID, 10)}
+		Data: map[string]any{"folder": se.Dir, "free": se.Free, "need": se.Need, "keep": se.Keep, "rest": se.Rest}, GroupKey: "slot:" + strconv.FormatInt(slotID, 10)}
 	if im.Store.AddEvent(ctx, e) == nil {
 		im.publish("event", e)
 	}

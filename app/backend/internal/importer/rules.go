@@ -157,6 +157,7 @@ func SaveFileRules(ctx context.Context, s *database.Store, r FileRules, by domai
 type SpaceError struct {
 	Dir              string
 	Need, Keep, Free int64
+	Rest             int64 // room the import needs beside this file before it is worth another try
 }
 
 // Error returns a message with the free and needed space.

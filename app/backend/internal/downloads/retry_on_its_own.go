@@ -2,6 +2,7 @@ package downloads
 
 import (
 	"context"
+	"errors"
 	"log"
 	"time"
 
@@ -121,10 +122,18 @@ func (m *Manager) retryWaitingImports(ctx context.Context) {
 	m.mu.Unlock()
 	// One line per download, on its first try: the tries after it are the same.
 	for _, id := range due {
+		err := m.importAgainWith(ctx, id, domain.System, importer.RetriesOnItsOwn)
+		if errors.Is(err, errStillFull) || errors.Is(err, ErrNotWaiting) {
+			// Nothing was tried: look again after the same wait.
+			m.mu.Lock()
+			m.retried[id] = retryMark{tries: m.retried[id].tries - 1, last: now}
+			m.mu.Unlock()
+			continue
+		}
 		if first[id] {
 			log.Printf("downloads: the import of download %d stopped on a fault that may pass; trying it again until it works", id)
 		}
-		if err := m.importAgainWith(ctx, id, domain.System, importer.RetriesOnItsOwn); err != nil && first[id] && ctx.Err() == nil {
+		if err != nil && first[id] && ctx.Err() == nil {
 			log.Printf("downloads: trying the import of download %d again: %v", id, err)
 		}
 	}
