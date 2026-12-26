@@ -231,6 +231,6 @@
 		.pl-title { font-size: 20px; line-height: 1.15; }
 		.pl-lead { margin: var(--s-1) 0 var(--gap); }
 		.star { width: 18px; height: 22px; margin-inline-end: 0; }
-		.nm { white-space: normal; text-overflow: clip; overflow-wrap: normal; hyphens: auto; line-height: 1.15; font-size: 12px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+		.nm { padding-top: .16em; margin-top: -.16em; white-space: normal; text-overflow: clip; overflow-wrap: normal; hyphens: auto; line-height: 1.15; font-size: 12px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 	}
 </style>

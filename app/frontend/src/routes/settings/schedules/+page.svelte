@@ -353,7 +353,7 @@
 	.name-copy { display: grid; min-width: 0; }
 	.name-copy b { font: var(--t-callout); font-weight: 600; color: var(--text); }
 	.about { color: var(--text-muted); font: var(--t-footnote); font-weight: 400; overflow-wrap: anywhere; }
-	.cell { min-width: 0; font: var(--t-subhead); font-weight: 400; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.cell { min-width: 0; font: var(--t-subhead); font-weight: 400; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; overflow: clip visible; text-overflow: ellipsis; }
 	.cell time { text-decoration: underline dotted color-mix(in srgb, var(--text-muted) 50%, transparent); text-underline-offset: 3px; cursor: help; }
 	.k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 	.faint { color: var(--text-muted); }

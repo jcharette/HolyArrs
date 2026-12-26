@@ -677,7 +677,7 @@
 	.qpick :global(.ui-pop) { display: flex; min-width: 0; }
 	.qpick :global(.trigger.row), .qro { display: flex; align-items: center; gap: 6px; width: auto; max-width: 100%; min-width: 0; min-height: 36px; padding: 4px 8px; }
 	.ql { flex: none; color: var(--text-muted); font: 500 12px/1.3 var(--font-ui); }
-	.qv { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); }
+	.qv { min-width: 0; overflow: clip visible; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); }
 	.own .qv { color: var(--text); }
 	.qc { flex: none; display: inline-flex; color: var(--text-muted); transform: rotate(90deg); }
 	@media (pointer: coarse) { .qpick :global(.trigger.row) { min-height: 44px; } }

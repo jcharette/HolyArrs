@@ -199,12 +199,16 @@ func TestSideFilesTitleWordIsNoLanguage(t *testing.T) {
 		{"3f9a1c.mkv", "Show.2016.S01E05.Born.to.Be.srt", "M.srt"},
 		{"Born.to.Be.1970.1080p.mkv", "Born.to.Be.be.srt", "M.be.srt"},
 		{"How.to.Be.Single.2016.1080p.mkv", "How.to.Be.srt", "M.srt"},
+		{"Movie.Name.2016.1080p.mkv", "Movie.Name.Extended.be-BY.srt", "M.be.srt"},
+		{"Be-By.2016.1080p.mkv", "be-by.srt", "M.srt"},
+		{"3f9a1c.mkv", "Just.So-So.srt", "M.srt"},
+		{"3f9a1c.mkv", "Lo-Fi.srt", "M.srt"},
 	} {
 		if got := targetsOf(sideFilesFor("/d/"+c[0], "/lib/M/M.mkv", []string{"/d/" + c[1]}, true, false, []string{"srt"})); got != c[2] {
 			t.Errorf("%s beside %s: got %s, want %s", c[1], c[0], got, c[2])
 		}
 	}
-	for _, c := range [][2]string{{"Show.S01E02.So.Long.en.srt", "M.en.srt"}, {"Show.S01E02.So.Long.srt", "M.srt"}, {"Show.S01E02.Den.som.vet.sv.srt", "M.sv.srt"}, {"Show.S01E02.som.srt", "M.so.srt"}, {"Show.S01E02.Yo-Yo.srt", "M.srt"}, {"Show - S01E02 - So.srt", "M.srt"}, {"Show - S01E02.so.srt", "M.so.srt"}} {
+	for _, c := range [][2]string{{"Show.S01E02.So.Long.en.srt", "M.en.srt"}, {"Show.S01E02.So.Long.srt", "M.srt"}, {"Show.S01E02.Den.som.vet.sv.srt", "M.sv.srt"}, {"Show.S01E02.som.srt", "M.so.srt"}, {"Show.S01E02.Yo-Yo.srt", "M.srt"}, {"Show.S01E02.Title.be-BY.srt", "M.be.srt"}, {"Show - S01E02 - So.srt", "M.srt"}, {"Show - S01E02.so.srt", "M.so.srt"}} {
 		if got := targetsOf(sideFilesFor("/d/Show.S01E02.1080p.mkv", "/lib/M/M.mkv", []string{"/d/" + c[0]}, false, true, []string{"srt"})); got != c[1] {
 			t.Errorf("%s: got %s, want %s", c[0], got, c[1])
 		}

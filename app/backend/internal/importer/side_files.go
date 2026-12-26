@@ -197,7 +197,8 @@ func namesLanguage(words []string, i int, cut, title []string) bool {
 	if i == 1 && strings.Trim(words[0], "0123456789") == "" {
 		return true // a track: "2_eo"
 	}
-	if i > 0 && (slices.Contains(releaseWords, code) || !titleIsOver(slices.Concat(cut, words[:i]), title)) {
+	other := region != "" && region != code // "be-BY" is no title word, "so-so" can be one
+	if i > 0 && !other && (slices.Contains(releaseWords, code) || !titleIsOver(slices.Concat(cut, words[:i]), title)) {
 		return false
 	}
 	times := func(in []string) int {

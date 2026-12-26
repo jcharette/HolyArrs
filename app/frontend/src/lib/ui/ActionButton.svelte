@@ -67,7 +67,8 @@
 	.primary:hover { background: rgb(255 255 255 / 88%); border-color: transparent; }
 	.round[aria-pressed='true'] { background: rgb(255 255 255 / 92%); border-color: transparent; color: #111; }
 	.round[aria-pressed='true']:hover { background: #fff; }
-	.cap { overflow: hidden; text-overflow: ellipsis; }
+	/* Cut at the side only: letters with marks on top stand taller than this line. */
+	.cap { min-width: 0; overflow: clip visible; text-overflow: ellipsis; }
 	.ui-act:focus-visible { outline: none; box-shadow: 0 0 0 2px #111, 0 0 0 4px #fff; }
 	.ui-act:disabled { cursor: not-allowed; opacity: var(--disabled-opacity); }
 	.ui-act[aria-busy='true'] { animation: ui-act-busy 1.2s var(--ease-in-out) infinite; }

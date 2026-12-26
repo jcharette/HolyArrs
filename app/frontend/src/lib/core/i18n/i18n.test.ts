@@ -85,6 +85,19 @@ describe('appLocale', () => {
 		expect(appLocale()).toBe('ga');
 	});
 
+	it('shows country names and digits people can read in Cebuano, Sundanese and Assamese', () => {
+		lang.value = 'su';
+		expect(appLocale()).toBe('id');
+		lang.value = 'ceb';
+		expect(new Intl.DisplayNames(appLocale()!, { type: 'language' }).of('nb')).not.toBe('nb');
+		lang.value = 'as';
+		expect(new Date(Date.UTC(2026, 11, 25)).toLocaleDateString(appLocale(), { day: 'numeric', month: 'long', timeZone: 'UTC' })).toMatch(/25/);
+		vi.spyOn(Intl.DateTimeFormat, 'supportedLocalesOf').mockReturnValue([]);
+		expect(appLocale()).toBe('en-IN');
+		lang.value = 'jv';
+		expect(appLocale()).toBe('id');
+	});
+
 	it('shows English dates when the browser knows neither the language nor the device language', () => {
 		vi.spyOn(Intl.DateTimeFormat, 'supportedLocalesOf').mockReturnValue([]);
 		lang.value = 'ga';
@@ -147,6 +160,12 @@ describe('browserLocale', () => {
 		expect(browserLocale(['ky-KG'])).toBe('ky');
 		expect(browserLocale(['lo-LA'])).toBe('lo');
 		expect(browserLocale(['tg-Cyrl-TJ', 'ru'])).toBe('tg');
+		expect(browserLocale(['as-IN'])).toBe('as');
+		expect(browserLocale(['ceb-PH', 'fil'])).toBe('ceb');
+		expect(browserLocale(['jv-ID'])).toBe('jv');
+		expect(browserLocale(['jw', 'id'])).toBe('jv');
+		expect(browserLocale(['or-IN'])).toBe('or');
+		expect(browserLocale(['su-Latn-ID', 'id'])).toBe('su');
 		expect(browserLocale(['xx'])).toBe('en');
 		expect(browserLocale(['xx', 'de-AT'])).toBe('de');
 	});

@@ -1219,7 +1219,7 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
 }
 
 // The Languages tab: every language with its button, and the search narrows them.
-const langCodes = ['ar', 'bg', 'bn', 'bs', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'es-419', 'et', 'eu', 'fa', 'fi', 'fil', 'fr', 'he', 'hi', 'hr', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'lt', 'lv', 'ml', 'ms', 'nb', 'nl', 'pl', 'pt-br', 'pt-pt', 'ro', 'ru', 'sk', 'sl', 'sr', 'sv', 'ta', 'te', 'th', 'tr', 'uk', 'vi', 'zh-cn', 'zh-tw', 'ur', 'ps', 'mr', 'gu', 'kn', 'pa', 'ne', 'si', 'my', 'km', 'am', 'sw', 'zu', 'af', 'uz', 'kk', 'az', 'ka', 'hy', 'mn', 'sq', 'mk', 'gl', 'cy', 'fr-ca', 'be', 'ga', 'lb', 'mt', 'nn', 'eo', 'ku', 'ky', 'lo', 'tg'];
+const langCodes = ['ar', 'bg', 'bn', 'bs', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'es-419', 'et', 'eu', 'fa', 'fi', 'fil', 'fr', 'he', 'hi', 'hr', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'lt', 'lv', 'ml', 'ms', 'nb', 'nl', 'pl', 'pt-br', 'pt-pt', 'ro', 'ru', 'sk', 'sl', 'sr', 'sv', 'ta', 'te', 'th', 'tr', 'uk', 'vi', 'zh-cn', 'zh-tw', 'ur', 'ps', 'mr', 'gu', 'kn', 'pa', 'ne', 'si', 'my', 'km', 'am', 'sw', 'zu', 'af', 'uz', 'kk', 'az', 'ka', 'hy', 'mn', 'sq', 'mk', 'gl', 'cy', 'fr-ca', 'be', 'ga', 'lb', 'mt', 'nn', 'eo', 'ku', 'ky', 'lo', 'tg', 'as', 'ceb', 'jv', 'or', 'su'];
 for (const [width, height] of [[1440, 900], [390, 844]] as const) {
 	test(`add-ons: the Languages tab at ${width}x${height}`, async ({ browser }) => {
 		const page = await (await browser.newContext({ viewport: { width, height } })).newPage();

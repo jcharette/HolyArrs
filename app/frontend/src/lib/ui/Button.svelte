@@ -40,7 +40,7 @@
 		font: var(--t-headline); font-size: 15px; letter-spacing: -0.01em; white-space: nowrap; overflow-wrap: normal; flex-shrink: 0;
 		cursor: pointer; user-select: none; text-decoration: none;
 	}
-	.ui-btn > span { overflow: hidden; text-overflow: ellipsis; }
+	.ui-btn > span { min-width: 0; overflow: clip visible; text-overflow: ellipsis; }
 	/* Long labels wrap on phones instead of overflowing. */
 	@media (max-width: 767px) { .ui-btn { max-width: 100%; white-space: normal; text-align: center; padding-block: 6px; } }
 	.lg { min-height: 44px; padding: 0 20px; font-size: 16px; }

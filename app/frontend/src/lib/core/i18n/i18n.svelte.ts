@@ -7,7 +7,8 @@ export type Locale =
 	| 'sk' | 'bg' | 'sr' | 'hr' | 'bs' | 'sl' | 'ca' | 'eu' | 'lt' | 'lv' | 'et' | 'is'
 	| 'zh-cn' | 'zh-tw' | 'ja' | 'ko' | 'hi' | 'bn' | 'ta' | 'te' | 'ml' | 'id' | 'ms' | 'fil' | 'vi' | 'th' | 'tr' | 'he' | 'fa' | 'ar'
 	| 'ur' | 'ps' | 'mr' | 'gu' | 'kn' | 'pa' | 'ne' | 'si' | 'my' | 'km' | 'am' | 'sw' | 'zu' | 'af' | 'uz' | 'kk' | 'az' | 'ka' | 'hy' | 'mn' | 'sq' | 'mk' | 'gl' | 'cy' | 'fr-ca'
-	| 'be' | 'ga' | 'lb' | 'mt' | 'nn' | 'eo' | 'ku' | 'ky' | 'lo' | 'tg';
+	| 'be' | 'ga' | 'lb' | 'mt' | 'nn' | 'eo' | 'ku' | 'ky' | 'lo' | 'tg'
+	| 'as' | 'ceb' | 'jv' | 'or' | 'su';
 export type LocaleChoice = Locale | 'auto';
 
 /** Each language named in itself, in the same order as holyarrs.com. */
@@ -96,7 +97,12 @@ export const LOCALES: { code: Locale; name: string }[] = [
 	{ code: 'ku', name: 'Kurdî (Kurmancî)' },
 	{ code: 'ky', name: 'Кыргызча' },
 	{ code: 'lo', name: 'ລາວ' },
-	{ code: 'tg', name: 'Тоҷикӣ' }
+	{ code: 'tg', name: 'Тоҷикӣ' },
+	{ code: 'as', name: 'অসমীয়া' },
+	{ code: 'ceb', name: 'Cebuano' },
+	{ code: 'jv', name: 'Basa Jawa' },
+	{ code: 'or', name: 'ଓଡ଼ିଆ' },
+	{ code: 'su', name: 'Basa Sunda' }
 ];
 
 const KEY = 'holyarrs-lang';
@@ -150,7 +156,7 @@ export function ltr(s: string): string {
 }
 
 // Chrome has no dates or numbers for these and would use its own language (English months on a Nynorsk page): the closest one it knows.
-const DATES_NEAR: Partial<Record<Locale, string>> = { nn: 'nb', lb: 'de', ky: 'ru', tg: 'ru' };
+const DATES_NEAR: Partial<Record<Locale, string>> = { nn: 'nb', lb: 'de', ky: 'ru', tg: 'ru', ceb: 'fil', jv: 'id', su: 'id', as: 'en-IN', or: 'en-IN' };
 
 /** The BCP-47 tag for dates and numbers in the app's language. English keeps the browser's own English (en-GB stays en-GB), or `en` when given. */
 export function appLocale(en?: string): string | undefined {
@@ -162,7 +168,10 @@ export function appLocale(en?: string): string | undefined {
 	if (lang.value === 'th') return 'th-TH-u-ca-gregory';
 	const tag = bcp47(lang.value);
 	const known = (l: string) => Intl.DateTimeFormat.supportedLocalesOf(l).length > 0;
-	if (known(tag)) return tag;
+	// Firefox and Safari know these two only in part: countries and languages would show as codes ("KR").
+	if (lang.value === 'ceb' || lang.value === 'su') return DATES_NEAR[lang.value];
+	// Assamese dates come with digits of their own, the rest of the app writes 0 to 9.
+	if (known(tag)) return lang.value === 'as' ? 'as-u-nu-latn' : tag;
 	// Otherwise the browser uses the device's language. When it lacks that one too (a phone set to Irish), dates read "2026 M09 9": English then.
 	return DATES_NEAR[lang.value] ?? (known(new Intl.DateTimeFormat().resolvedOptions().locale) ? tag : 'en-GB');
 }
@@ -248,6 +257,7 @@ function closest(a: string): Locale | null {
 	if (b === 'ku' && /-(arab|iq|ir)\b/.test(l)) return null;
 	if (b === 'iw') return 'he';
 	if (b === 'in') return 'id';
+	if (b === 'jw') return 'jv';
 	if (b === 'tl') return 'fil';
 	if (b === 'sh') return 'sr';
 	const base = LOCALES.find((x) => x.code === l.split('-')[0]);

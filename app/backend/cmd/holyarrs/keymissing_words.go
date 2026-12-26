@@ -91,6 +91,11 @@ var keyNotInConfig = map[string]string{
 	"ky":     "HolyArrs /config папкасынан башкы ачкычты тапкан жок. /config жолуна туташтырылган папкада HolyArrs файлдары дагы эле бар экенин жана ал папка башка жакка жылдырылбаганын текшериңиз.",
 	"lo":     "HolyArrs ຊອກຫາໃນ /config ແລ້ວ ແຕ່ບໍ່ພົບກະແຈຫຼັກຢູ່ໃນນັ້ນ. ກວດເບິ່ງວ່າໂຟນເດີທີ່ຈັບຄູ່ກັບ /config ຍັງມີໄຟລ໌ຂອງ HolyArrs ຢູ່ ແລະ ໂຟນເດີນັ້ນບໍ່ໄດ້ຖືກຍ້າຍ.",
 	"tg":     "HolyArrs дар /config ҷустуҷӯ кард ва калиди асосиро наёфт. Санҷед, ки файлҳои HolyArrs ҳанӯз дар ҷузвдони ба /config пайвастшуда ҳастанд ва ин ҷузвдон ба ҷойи дигар кӯчонида нашудааст.",
+	"as":     "HolyArrs এপে /config ফোল্ডাৰত চালে, কিন্তু তাত কোনো মাষ্টাৰ কী নাপালে। /config হিচাপে মেপ কৰা ফোল্ডাৰটো স্থানান্তৰ কৰা হোৱা নাই আৰু তাত HolyArrs এপৰ ফাইলবোৰ এতিয়াও আছে বুলি নিশ্চিত কৰক।",
+	"ceb":    "Gisusi sa HolyArrs ang /config ug walay nakit-an nga master key didto. Susiha kon naa pa ba ang mga file sa HolyArrs sa folder nga naka-map sa /config ug kon wala ba kini mabalhin.",
+	"jv":     "HolyArrs wis nggolèki ing /config nanging ora nemokaké kunci utama ing kana. Priksa apa folder sing disambungaké menyang /config isih isi file HolyArrs lan ora dipindhah.",
+	"or":     "HolyArrs /config ଫୋଲ୍ଡରରେ ଖୋଜିଲା, କିନ୍ତୁ ସେଠାରେ କୌଣସି ମାଷ୍ଟର କୀ ପାଇଲା ନାହିଁ। ଯାଞ୍ଚ କରନ୍ତୁ ଯେ /config ସହ ମ୍ୟାପ ହୋଇଥିବା ଫୋଲ୍ଡରରେ ଏବେ ବି HolyArrs ଆପର ଫାଇଲ ଅଛି ଏବଂ ଫୋଲ୍ଡରଟି ଅନ୍ୟ ଜାଗାକୁ ଘୁଞ୍ଚାଯାଇନାହିଁ।",
+	"su":     "HolyArrs geus néangan dina /config, tapi konci utama teu kapanggih di dinya. Pariksa naha folder nu dipetakeun ka /config eusina berkas HolyArrs kénéh jeung teu dipindahkeun ka tempat séjén.",
 }
 
 // rightToLeft are the app languages written right to left.

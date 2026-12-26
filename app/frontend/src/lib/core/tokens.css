@@ -127,6 +127,16 @@
   --press-card: .98;
   --rise: 8px;
 }
+
+/* These scripts carry marks above the letters: on the tight lines above, labels that end in "…" cut them off. */
+:root:is(:lang(as), :lang(bn), :lang(gu), :lang(hi), :lang(mr), :lang(ne), :lang(or), :lang(pa), :lang(te)) {
+  --t-title3: 600 19px / 1.45 var(--font-title, var(--font-display));
+  --t-headline: 600 16px / 1.5 var(--font-ui);
+  --t-callout: 400 14px / 1.5 var(--font-ui);
+  --t-subhead: 500 13px / 1.5 var(--font-ui);
+  --t-footnote: 500 12px / 1.5 var(--font-ui);
+  --t-caption: 600 11px / 1.5 var(--font-ui);
+}
 @supports (transition-timing-function: linear(0, 1)) {
   :root {
     --ease-spring: linear(0, 0.06 2%, 0.24 5%, 0.53 9.5%, 0.8 14%, 0.97 19%, 1.04 24%, 1.06 28%, 1.05 33%, 1.02 40%, 1 48%, 0.995 58%, 1);

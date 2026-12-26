@@ -9,8 +9,8 @@ type language struct {
 }
 
 var languages = []language{
-	{"af", "afr", "afr", "Afrikaans"}, {"ar", "ara", "ara", "Arabic"}, {"be", "bel", "bel", "Belarusian"}, {"bg", "bul", "bul", "Bulgarian"},
-	{"bn", "ben", "ben", "Bengali"}, {"bs", "bos", "bos", "Bosnian"}, {"ca", "cat", "cat", "Catalan"},
+	{"af", "afr", "afr", "Afrikaans"}, {"ar", "ara", "ara", "Arabic"}, {"as", "asm", "asm", "Assamese"}, {"be", "bel", "bel", "Belarusian"}, {"bg", "bul", "bul", "Bulgarian"},
+	{"bn", "ben", "ben", "Bengali"}, {"bs", "bos", "bos", "Bosnian"}, {"ca", "cat", "cat", "Catalan"}, {"ceb", "ceb", "ceb", "Cebuano"},
 	{"cs", "cze", "ces", "Czech"}, {"cy", "wel", "cym", "Welsh"}, {"da", "dan", "dan", "Danish"},
 	{"de", "ger", "deu", "German"}, {"el", "gre", "ell", "Greek"}, {"en", "eng", "eng", "English"},
 	{"eo", "epo", "epo", "Esperanto"}, {"es", "spa", "spa", "Spanish"},
@@ -20,18 +20,18 @@ var languages = []language{
 	{"fr-ca", "fr-ca", "fr-ca", "French (Canada)"}, {"ga", "gle", "gle", "Irish"}, {"gl", "glg", "glg", "Galician"},
 	{"he", "heb", "heb", "Hebrew"}, {"hi", "hin", "hin", "Hindi"}, {"hr", "hrv", "hrv", "Croatian"},
 	{"hu", "hun", "hun", "Hungarian"}, {"hy", "arm", "hye", "Armenian"}, {"id", "ind", "ind", "Indonesian"},
-	{"is", "ice", "isl", "Icelandic"}, {"it", "ita", "ita", "Italian"}, {"ja", "jpn", "jpn", "Japanese"},
+	{"is", "ice", "isl", "Icelandic"}, {"it", "ita", "ita", "Italian"}, {"ja", "jpn", "jpn", "Japanese"}, {"jv", "jav", "jav", "Javanese"},
 	{"ka", "geo", "kat", "Georgian"}, {"kk", "kaz", "kaz", "Kazakh"}, {"km", "khm", "khm", "Khmer"},
 	{"ko", "kor", "kor", "Korean"}, {"ku", "kur", "kur", "Kurdish"}, {"ky", "kir", "kir", "Kyrgyz"}, {"lb", "ltz", "ltz", "Luxembourgish"}, {"lo", "lao", "lao", "Lao"}, {"lt", "lit", "lit", "Lithuanian"},
 	{"lv", "lav", "lav", "Latvian"}, {"mk", "mac", "mkd", "Macedonian"}, {"ml", "mal", "mal", "Malayalam"},
 	{"mn", "mon", "mon", "Mongolian"}, {"mr", "mar", "mar", "Marathi"}, {"kn", "kan", "kan", "Kannada"}, {"rm", "roh", "roh", "Romansh"}, {"ms", "may", "msa", "Malay"}, {"mt", "mlt", "mlt", "Maltese"}, {"my", "bur", "mya", "Burmese"},
 	{"nb", "nob", "nob", "Norwegian Bokmål"}, {"ne", "nep", "nep", "Nepali"}, {"nl", "dut", "nld", "Dutch"},
-	{"nn", "nno", "nno", "Norwegian Nynorsk"}, {"no", "nor", "nor", "Norwegian"}, {"pa", "pan", "pan", "Punjabi"},
+	{"nn", "nno", "nno", "Norwegian Nynorsk"}, {"no", "nor", "nor", "Norwegian"}, {"or", "ori", "ori", "Odia"}, {"pa", "pan", "pan", "Punjabi"},
 	{"pl", "pol", "pol", "Polish"}, {"pt", "por", "por", "Portuguese"}, {"pt-br", "pob", "pob", "Portuguese (Brazil)"},
 	{"pt-pt", "pt-pt", "pt-pt", "Portuguese (Portugal)"},
 	{"ro", "rum", "ron", "Romanian"},
 	{"ru", "rus", "rus", "Russian"}, {"si", "sin", "sin", "Sinhala"}, {"sk", "slo", "slk", "Slovak"},
-	{"sl", "slv", "slv", "Slovenian"}, {"sq", "alb", "sqi", "Albanian"}, {"sr", "srp", "srp", "Serbian"},
+	{"sl", "slv", "slv", "Slovenian"}, {"sq", "alb", "sqi", "Albanian"}, {"sr", "srp", "srp", "Serbian"}, {"su", "sun", "sun", "Sundanese"},
 	{"sv", "swe", "swe", "Swedish"}, {"sw", "swa", "swa", "Swahili"}, {"ta", "tam", "tam", "Tamil"},
 	{"te", "tel", "tel", "Telugu"}, {"tg", "tgk", "tgk", "Tajik"}, {"th", "tha", "tha", "Thai"}, {"tl", "tgl", "tgl", "Tagalog"},
 	{"tr", "tur", "tur", "Turkish"}, {"uk", "ukr", "ukr", "Ukrainian"}, {"ur", "urd", "urd", "Urdu"},
@@ -68,6 +68,8 @@ var byCode = func() map[string]language {
 	m["iw"] = m["he"]
 	m["kmr"] = m["ku"] // Kurmanji, the Kurdish the app speaks
 	m["in"] = m["id"]
+	m["jw"] = m["jv"]
+	m["ory"], m["oriya"] = m["or"], m["or"]
 	m["english"] = m["en"]
 	return m
 }()

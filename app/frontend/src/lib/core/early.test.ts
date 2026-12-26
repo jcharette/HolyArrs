@@ -111,7 +111,7 @@ describe('app.html boot requests', () => {
 	});
 
 	it('with no saved language, sends the one the app shows (a browser language the app lacks shows English)', () => {
-		for (const langs of [['hu-HU'], ['hu-HU', 'de'], ['de-AT'], ['pt-PT'], ['zh-TW'], ['ar'], ['en-GB'], [], ['fil-PH'], ['es-ES'], ['es-MX'], ['eu-ES'], ['kmr'], ['ku-Arab-IQ', 'ar'], ['ku-IQ', 'ar'], ['ku-IR', 'fa'], ['ku-TR'], ['tg-Cyrl-TJ', 'ru'], ...LOCALES.map((l) => [l.code])]) {
+		for (const langs of [['hu-HU'], ['hu-HU', 'de'], ['de-AT'], ['pt-PT'], ['zh-TW'], ['ar'], ['en-GB'], [], ['fil-PH'], ['es-ES'], ['es-MX'], ['eu-ES'], ['kmr'], ['ku-Arab-IQ', 'ar'], ['ku-IQ', 'ar'], ['ku-IR', 'fa'], ['ku-TR'], ['tg-Cyrl-TJ', 'ru'], ['jw'], ['ceb-PH', 'fil'], ['su-Latn-ID'], ...LOCALES.map((l) => [l.code])]) {
 			expect(boot({ url: '/title/movie/693134', langs }).init, langs.join()).toEqual({
 				headers: { Accept: 'application/json', 'X-HolyArrs-Language': browserLocale(langs) },
 				credentials: 'same-origin'
