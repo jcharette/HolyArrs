@@ -301,7 +301,7 @@
 :root { --frame-filter: saturate(180%) blur(20px); }
 :root[data-glass]:not([data-look='minimal']) { --frame-filter: blur(40px) saturate(1.8); }
 :root[data-controls='classic'] { --frame-filter: none; }
-@media (prefers-reduced-transparency: reduce) { :root[data-glass]:not([data-look='minimal']) { --frame-filter: none; } }
+@media (prefers-reduced-transparency: reduce) { :root { --frame-filter: none; } }
 /* Glass: see-through bars, menus and sheets. Never in the minimal look or when the device asks for less transparency. */
 /* !important: a theme paints --sidebar-bg inline on <html> (theme-apply.ts), which would otherwise hide the glass mix and leave the sidebar more solid than the top bar. */
 :root[data-glass]:not([data-look='minimal']) { --glass: 1; --sidebar-bg: color-mix(in srgb, var(--sidebar-solid) var(--glass-sidebar-mix, 62%), transparent) !important; }
@@ -320,8 +320,10 @@
 }
 @media (prefers-reduced-transparency: reduce) {
   :root[data-glass]:not([data-look='minimal']) { --glass: 0; --sidebar-bg: var(--sidebar-solid) !important; }
-  :root[data-glass]:not([data-look='minimal']) :is(.ui-topbar, .ui-tabbar, .ui-pop > .panel, .ui-sheet) { background-color: var(--surface-1) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
-  :root[data-glass]:not([data-look='minimal']) :is(.ui-topbar, .ui-tabbar) { background-color: var(--sidebar-solid) !important; }
+  :root[data-glass]:not([data-look='minimal']) :is(.ui-sidebar, .ui-topbar, .ui-tabbar, .ui-pop > .panel, .ui-sheet) { background-color: var(--surface-1) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :root[data-glass]:not([data-look='minimal']) :is(.ui-sidebar, .ui-topbar, .ui-tabbar) { background-color: var(--sidebar-solid) !important; }
+  /* Disable all component backdrop blurs for software-rendered / low-GPU browsers when reduced transparency is requested. */
+  *, *::before, *::after, ::backdrop { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 }
 /* Over a page hero the top bar is clear, as without glass: the shared frame blur steps off there (AppShell.svelte), so its tint does too. Floating bars keep their own glass. */
 :root:root:root.over-hero[data-glass]:not([data-look='minimal']):not([data-frosted][data-floating-bars]) .ui-topbar { background-color: transparent !important; }
