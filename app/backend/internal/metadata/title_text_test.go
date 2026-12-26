@@ -24,6 +24,13 @@ func TestTextLanguage(t *testing.T) {
 		{"zh-Hant-HK", "", "zh-tw"},
 		{"zh", "", "zh-cn"},
 		{"nn", "", "nn"},
+		{"", "kmr,tr;q=0.8", "ku"},
+		{"ku-TR", "", "ku"},
+		{"", "ku-Arab-IQ,ar;q=0.8", "ar"},
+		{"ku-IQ", "", "en"},
+		{"", "ku-IR,fa;q=0.8", "fa"},
+		{"", "tg-Cyrl-TJ,ru;q=0.8", "tg"},
+		{"", "ky-KG", "ky"},
 		{"nn-NO", "", "nn"},
 		{"", "nn-NO,nn;q=0.9,nb;q=0.8", "nn"},
 		{"no", "", "nb"},
@@ -70,7 +77,7 @@ func TestTMDBLanguage(t *testing.T) {
 	for lang, want := range map[string]string{"en": "en-US", "es": "es-ES", "pt-br": "pt-BR", "pt-pt": "pt-PT", "zh-cn": "zh-CN", "zh-tw": "zh-TW",
 		"nb": "no-NO", "ar": "ar-SA", "ja": "ja-JP", "uk": "uk-UA", "he": "he-IL", "el": "el-GR", "cs": "cs-CZ", "da": "da-DK", "sv": "sv-SE",
 		"vi": "vi-VN", "hi": "hi-IN", "ko": "ko-KR", "fi": "fi-FI", "de": "de-DE",
-		"fil": "tl-PH", "ca": "ca-ES", "fa": "fa-IR", "bn": "bn-BD", "ta": "ta-IN", "ms": "ms-MY", "sr": "sr-RS", "et": "et-EE", "sk": "sk-SK", "is": "is-IS", "bs": "bs-BA", "sl": "sl-SI", "te": "te-IN", "ml": "ml-IN", "es-419": "es-MX", "eu": "eu-ES", "ur": "ur-PK", "ps": "ps-AF", "mr": "mr-IN", "gu": "gu-IN", "kn": "kn-IN", "pa": "pa-IN", "ne": "ne-NP", "si": "si-LK", "my": "my-MM", "km": "km-KH", "am": "am-ET", "sw": "sw-KE", "zu": "zu-ZA", "af": "af-ZA", "uz": "uz-UZ", "kk": "kk-KZ", "az": "az-AZ", "ka": "ka-GE", "hy": "hy-AM", "mn": "mn-MN", "sq": "sq-AL", "mk": "mk-MK", "gl": "gl-ES", "cy": "cy-GB", "fr-ca": "fr-CA", "be": "be-BY", "ga": "ga-IE", "lb": "lb-LU", "mt": "mt-MT", "nn": "no-NO"} {
+		"fil": "tl-PH", "ca": "ca-ES", "fa": "fa-IR", "bn": "bn-BD", "ta": "ta-IN", "ms": "ms-MY", "sr": "sr-RS", "et": "et-EE", "sk": "sk-SK", "is": "is-IS", "bs": "bs-BA", "sl": "sl-SI", "te": "te-IN", "ml": "ml-IN", "es-419": "es-MX", "eu": "eu-ES", "ur": "ur-PK", "ps": "ps-AF", "mr": "mr-IN", "gu": "gu-IN", "kn": "kn-IN", "pa": "pa-IN", "ne": "ne-NP", "si": "si-LK", "my": "my-MM", "km": "km-KH", "am": "am-ET", "sw": "sw-KE", "zu": "zu-ZA", "af": "af-ZA", "uz": "uz-UZ", "kk": "kk-KZ", "az": "az-AZ", "ka": "ka-GE", "hy": "hy-AM", "mn": "mn-MN", "sq": "sq-AL", "mk": "mk-MK", "gl": "gl-ES", "cy": "cy-GB", "fr-ca": "fr-CA", "be": "be-BY", "ga": "ga-IE", "lb": "lb-LU", "mt": "mt-MT", "nn": "no-NO", "eo": "eo-EO", "ku": "ku-TR", "ky": "ky-KG", "lo": "lo-LA", "tg": "tg-TJ"} {
 		if got := TMDBLanguage(lang); got != want {
 			t.Errorf("%s: %q, want %q", lang, got, want)
 		}

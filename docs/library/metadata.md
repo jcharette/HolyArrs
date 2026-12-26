@@ -76,7 +76,7 @@ Every outside address HolyArrs contacts, and how your own TMDB key changes what 
 
 ## Names in your language
 
-Movie and show names and synopses follow the language each person uses HolyArrs in. They come from TMDB. Where TMDB has no text in a language, HolyArrs shows the English one. That happens a lot in smaller languages, such as Irish, Luxembourgish or Maltese. TMDB has one Norwegian for both written forms, so in Nynorsk you see its Norwegian text.
+Movie and show names and synopses follow the language each person uses HolyArrs in. They come from TMDB. Where TMDB has no text in a language, HolyArrs shows the English one. That happens a lot in smaller languages, such as Irish, Kurdish or Lao. TMDB has one Norwegian for both written forms, so in Nynorsk you see its Norwegian text.
 
 ## Use your own title
 

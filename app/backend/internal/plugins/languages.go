@@ -25,7 +25,7 @@ import (
 var LanguageCodes = []string{"es", "es-419", "pt-br", "pt-pt", "fr", "de", "it", "nl", "sv", "nb", "da", "fi", "ru", "uk", "pl", "cs", "hu", "ro", "el",
 	"sk", "bg", "sr", "hr", "bs", "sl", "ca", "eu", "lt", "lv", "et", "is", "zh-cn", "zh-tw", "ja", "ko", "hi", "bn", "ta", "te", "ml", "id", "ms", "fil", "vi", "th", "tr", "he", "fa", "ar",
 	"ur", "ps", "mr", "gu", "kn", "pa", "ne", "si", "my", "km", "am", "sw", "zu", "af", "uz", "kk", "az", "ka", "hy", "mn", "sq", "mk", "gl", "cy", "fr-ca",
-	"be", "ga", "lb", "mt", "nn"}
+	"be", "ga", "lb", "mt", "nn", "eo", "ku", "ky", "lo", "tg"}
 
 // Size caps for a pack: packed as sent, and unpacked.
 const (

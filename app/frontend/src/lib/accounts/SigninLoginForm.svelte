@@ -132,7 +132,7 @@
 					<label for="password">{t('accounts.signin.passwordLabel')}</label>
 					<div class="pw">
 						<input id="password" class="input" type={showPw ? 'text' : 'password'} bind:value={pw} autocomplete="new-password" placeholder={edit ? t('welcome.account.keepPasswordHint') : t('accounts.signin.atLeast', { n: minLength })} required={!edit} />
-						<IconButton tabindex={-1} icon={showPw ? 'eyeOff' : 'eye'} label={t('accounts.signin.showPasswordLabel')} aria-pressed={showPw} onclick={() => (showPw = !showPw)} />
+						<IconButton tabindex={-1} icon={showPw ? 'eyeOff' : 'eye'} tipSide="below-end" label={t('accounts.signin.showPasswordLabel')} aria-pressed={showPw} onclick={() => (showPw = !showPw)} />
 					</div>
 				</div>
 				<div class="field">
@@ -151,7 +151,7 @@
 		<label for="password">{t('accounts.signin.passwordLabel')}</label>
 		<div class="pw">
 			<input id="password" class="input" type={showPw ? 'text' : 'password'} bind:value={pw} autocomplete="current-password" required />
-			<IconButton tabindex={-1} icon={showPw ? 'eyeOff' : 'eye'} label={t('accounts.signin.showPasswordLabel')} aria-pressed={showPw} onclick={() => (showPw = !showPw)} />
+			<IconButton tabindex={-1} icon={showPw ? 'eyeOff' : 'eye'} tipSide="below-end" label={t('accounts.signin.showPasswordLabel')} aria-pressed={showPw} onclick={() => (showPw = !showPw)} />
 		</div>
 	</div>
 	</div>

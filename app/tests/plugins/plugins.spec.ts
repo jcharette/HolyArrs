@@ -1219,7 +1219,7 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
 }
 
 // The Languages tab: every language with its button, and the search narrows them.
-const langCodes = ['ar', 'bg', 'bn', 'bs', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'es-419', 'et', 'eu', 'fa', 'fi', 'fil', 'fr', 'he', 'hi', 'hr', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'lt', 'lv', 'ml', 'ms', 'nb', 'nl', 'pl', 'pt-br', 'pt-pt', 'ro', 'ru', 'sk', 'sl', 'sr', 'sv', 'ta', 'te', 'th', 'tr', 'uk', 'vi', 'zh-cn', 'zh-tw', 'ur', 'ps', 'mr', 'gu', 'kn', 'pa', 'ne', 'si', 'my', 'km', 'am', 'sw', 'zu', 'af', 'uz', 'kk', 'az', 'ka', 'hy', 'mn', 'sq', 'mk', 'gl', 'cy', 'fr-ca', 'be', 'ga', 'lb', 'mt', 'nn'];
+const langCodes = ['ar', 'bg', 'bn', 'bs', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'es-419', 'et', 'eu', 'fa', 'fi', 'fil', 'fr', 'he', 'hi', 'hr', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'lt', 'lv', 'ml', 'ms', 'nb', 'nl', 'pl', 'pt-br', 'pt-pt', 'ro', 'ru', 'sk', 'sl', 'sr', 'sv', 'ta', 'te', 'th', 'tr', 'uk', 'vi', 'zh-cn', 'zh-tw', 'ur', 'ps', 'mr', 'gu', 'kn', 'pa', 'ne', 'si', 'my', 'km', 'am', 'sw', 'zu', 'af', 'uz', 'kk', 'az', 'ka', 'hy', 'mn', 'sq', 'mk', 'gl', 'cy', 'fr-ca', 'be', 'ga', 'lb', 'mt', 'nn', 'eo', 'ku', 'ky', 'lo', 'tg'];
 for (const [width, height] of [[1440, 900], [390, 844]] as const) {
 	test(`add-ons: the Languages tab at ${width}x${height}`, async ({ browser }) => {
 		const page = await (await browser.newContext({ viewport: { width, height } })).newPage();
@@ -1235,6 +1235,8 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
 		const rows = page.getByTestId('language-row');
 		await expect(rows).toHaveCount(langCodes.length);
 		await expect(page.getByTestId('language-install').first()).toBeVisible();
+		// Kurdish and Esperanto belong to no country.
+		for (const [id, country] of [['ku', ''], ['eo', ''], ['lo', 'Laos'], ['tg', 'Tajikistan']]) await expect(page.locator(`[data-testid=language-row][data-id=${id}] .local`)).toHaveText(country);
 		await page.waitForTimeout(400);
 		await page.screenshot({ path: test.info().outputPath(`languages-tab-${width}.png`) });
 		// No language name or sub-line is ever cut short.

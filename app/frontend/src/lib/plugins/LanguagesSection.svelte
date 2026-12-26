@@ -55,7 +55,7 @@
 	// The region a flag's country is in, for the Region filter.
 	const REGIONS: Record<string, string[]> = {
 		americas: ['US', 'CA', 'BR', 'MX', 'AR', '419'],
-		asia: ['CN', 'TW', 'HK', 'JP', 'KR', 'IN', 'BD', 'ID', 'MY', 'PH', 'VN', 'TH', 'PK', 'AF', 'NP', 'LK', 'MM', 'KH', 'UZ', 'KZ', 'AZ', 'GE', 'AM', 'MN'],
+		asia: ['CN', 'TW', 'HK', 'JP', 'KR', 'IN', 'BD', 'ID', 'MY', 'PH', 'VN', 'TH', 'PK', 'AF', 'NP', 'LK', 'MM', 'KH', 'UZ', 'KZ', 'AZ', 'GE', 'AM', 'MN', 'KG', 'LA', 'TJ'],
 		middleEast: ['IL', 'IR', 'EG', 'SA', 'TR', 'IQ', 'AE'],
 		africa: ['ET', 'TZ', 'ZA', 'KE', 'NG']
 	};
@@ -81,6 +81,7 @@
 	}
 	// The country the flag stands for, named in the language on screen.
 	function countryOf(code: string) {
+		if (code === 'ku' || code === 'eo') return ''; // Their flags stand for no country.
 		const at = flagRegion(code);
 		try {
 			return at ? (new Intl.DisplayNames([appLocale() ?? 'en', 'en'], { type: 'region' }).of(at) ?? '') : '';

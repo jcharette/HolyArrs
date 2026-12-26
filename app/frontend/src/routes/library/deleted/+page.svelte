@@ -263,6 +263,9 @@
 	.ask-row small { color: var(--text-muted); font: var(--t-footnote); }
 	.ask-actions { display: flex; justify-content: flex-end; gap: 8px; }
 	@media (max-width: 639px) {
+		/* Long words (Kyrgyz, Tajik) go on two lines instead of pushing the page wider than the phone. */
+		span.tp-gap + span.tp-cap { flex-wrap: wrap; height: auto; max-width: 100%; }
+		span.tp-cap > :global(.ui-btn) { flex: 1 1 auto; }
 		.all { padding: 0 16px; }
 		.row-item { flex-wrap: wrap; align-items: flex-start; }
 		.left { flex-basis: 100%; padding-left: 44px; }

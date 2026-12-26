@@ -22,7 +22,7 @@ var languages = []language{
 	{"hu", "hun", "hun", "Hungarian"}, {"hy", "arm", "hye", "Armenian"}, {"id", "ind", "ind", "Indonesian"},
 	{"is", "ice", "isl", "Icelandic"}, {"it", "ita", "ita", "Italian"}, {"ja", "jpn", "jpn", "Japanese"},
 	{"ka", "geo", "kat", "Georgian"}, {"kk", "kaz", "kaz", "Kazakh"}, {"km", "khm", "khm", "Khmer"},
-	{"ko", "kor", "kor", "Korean"}, {"ku", "kur", "kur", "Kurdish"}, {"lb", "ltz", "ltz", "Luxembourgish"}, {"lt", "lit", "lit", "Lithuanian"},
+	{"ko", "kor", "kor", "Korean"}, {"ku", "kur", "kur", "Kurdish"}, {"ky", "kir", "kir", "Kyrgyz"}, {"lb", "ltz", "ltz", "Luxembourgish"}, {"lo", "lao", "lao", "Lao"}, {"lt", "lit", "lit", "Lithuanian"},
 	{"lv", "lav", "lav", "Latvian"}, {"mk", "mac", "mkd", "Macedonian"}, {"ml", "mal", "mal", "Malayalam"},
 	{"mn", "mon", "mon", "Mongolian"}, {"mr", "mar", "mar", "Marathi"}, {"kn", "kan", "kan", "Kannada"}, {"rm", "roh", "roh", "Romansh"}, {"ms", "may", "msa", "Malay"}, {"mt", "mlt", "mlt", "Maltese"}, {"my", "bur", "mya", "Burmese"},
 	{"nb", "nob", "nob", "Norwegian Bokmål"}, {"ne", "nep", "nep", "Nepali"}, {"nl", "dut", "nld", "Dutch"},
@@ -33,7 +33,7 @@ var languages = []language{
 	{"ru", "rus", "rus", "Russian"}, {"si", "sin", "sin", "Sinhala"}, {"sk", "slo", "slk", "Slovak"},
 	{"sl", "slv", "slv", "Slovenian"}, {"sq", "alb", "sqi", "Albanian"}, {"sr", "srp", "srp", "Serbian"},
 	{"sv", "swe", "swe", "Swedish"}, {"sw", "swa", "swa", "Swahili"}, {"ta", "tam", "tam", "Tamil"},
-	{"te", "tel", "tel", "Telugu"}, {"th", "tha", "tha", "Thai"}, {"tl", "tgl", "tgl", "Tagalog"},
+	{"te", "tel", "tel", "Telugu"}, {"tg", "tgk", "tgk", "Tajik"}, {"th", "tha", "tha", "Thai"}, {"tl", "tgl", "tgl", "Tagalog"},
 	{"tr", "tur", "tur", "Turkish"}, {"uk", "ukr", "ukr", "Ukrainian"}, {"ur", "urd", "urd", "Urdu"},
 	{"uz", "uzb", "uzb", "Uzbek"}, {"vi", "vie", "vie", "Vietnamese"}, {"zh", "chi", "zho", "Chinese"},
 	{"zh-hans", "chs", "zh-hans", "Chinese (Simplified)"}, {"zh-hant", "cht", "zh-hant", "Chinese (Traditional)"},
@@ -66,6 +66,7 @@ var byCode = func() map[string]language {
 		}
 	}
 	m["iw"] = m["he"]
+	m["kmr"] = m["ku"] // Kurmanji, the Kurdish the app speaks
 	m["in"] = m["id"]
 	m["english"] = m["en"]
 	return m

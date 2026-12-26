@@ -86,6 +86,11 @@ var keyNotInConfig = map[string]string{
 	"ga":     "D'fhéach HolyArrs san fhillteán /config agus níor aimsigh sé máistireochair ann. Seiceáil go bhfuil comhaid HolyArrs fós san fhillteán atá mapáilte chuig /config agus nár bogadh an fillteán.",
 	"mt":     "HolyArrs fittex f'/config u ma sab l-ebda ċavetta ewlenija hemmhekk. Iċċekkja li l-fowlder immappjat ma' /config għad fih il-fajls ta' HolyArrs u li ma tmexxiex.",
 	"be":     "HolyArrs праверыў папку /config і не знайшоў там галоўнага ключа. Праверце, ці ў папцы, прывязанай да /config, па-ранейшаму ляжаць файлы HolyArrs і ці не перамясцілі іх.",
+	"eo":     "HolyArrs serĉis en /config kaj ne trovis tie ĉefŝlosilon. Kontrolu, ĉu la dosierujo ligita al /config plu enhavas la dosierojn de HolyArrs kaj ne estis movita.",
+	"ku":     "HolyArrs di /config de geriya, lê li wir kilîta sereke nehat dîtin. Li peldanka ku bi /config ve girêdayî ye binêre: divê dosyeyên HolyArrs hê tê de bin û ew nehatibe veguhastin.",
+	"ky":     "HolyArrs /config папкасынан башкы ачкычты тапкан жок. /config жолуна туташтырылган папкада HolyArrs файлдары дагы эле бар экенин жана ал папка башка жакка жылдырылбаганын текшериңиз.",
+	"lo":     "HolyArrs ຊອກຫາໃນ /config ແລ້ວ ແຕ່ບໍ່ພົບກະແຈຫຼັກຢູ່ໃນນັ້ນ. ກວດເບິ່ງວ່າໂຟນເດີທີ່ຈັບຄູ່ກັບ /config ຍັງມີໄຟລ໌ຂອງ HolyArrs ຢູ່ ແລະ ໂຟນເດີນັ້ນບໍ່ໄດ້ຖືກຍ້າຍ.",
+	"tg":     "HolyArrs дар /config ҷустуҷӯ кард ва калиди асосиро наёфт. Санҷед, ки файлҳои HolyArrs ҳанӯз дар ҷузвдони ба /config пайвастшуда ҳастанд ва ин ҷузвдон ба ҷойи дигар кӯчонида нашудааст.",
 }
 
 // rightToLeft are the app languages written right to left.

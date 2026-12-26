@@ -82,7 +82,7 @@
 					}
 					var early = (window.__holyarrsEarly = { at: Date.now(), asks: {} });
 					// lib/core/api.ts: titles and synopses in the saved language; none saved, the one i18n browserLocale shows (English when the app lacks the browser's).
-					var sl = saved('holyarrs-lang'), shown = ' en es es-419 pt-br pt-pt fr de it nl sv nb da fi ru uk pl cs hu ro el sk bg sr hr bs sl ca eu lt lv et is zh-cn zh-tw ja ko hi bn ta te ml id ms fil vi th tr he fa ar ur ps mr gu kn pa ne si my km am sw zu af uz kk az ka hy mn sq mk gl cy fr-ca be ga lb mt nn ', alias = { no: 'nb', iw: 'he', 'in': 'id', tl: 'fil', sh: 'sr' };
+					var sl = saved('holyarrs-lang'), shown = ' en es es-419 pt-br pt-pt fr de it nl sv nb da fi ru uk pl cs hu ro el sk bg sr hr bs sl ca eu lt lv et is zh-cn zh-tw ja ko hi bn ta te ml id ms fil vi th tr he fa ar ur ps mr gu kn pa ne si my km am sw zu af uz kk az ka hy mn sq mk gl cy fr-ca be ga lb mt nn eo ku ky lo tg ', alias = { no: 'nb', iw: 'he', 'in': 'id', tl: 'fil', sh: 'sr', kmr: 'ku' };
 					if (!/^[a-z]{2,3}(-([a-z]{2}|419))?$/.test(sl || '')) {
 						sl = 'en';
 						var bl = navigator.languages || [];
@@ -92,9 +92,13 @@
 							if (b === 'es') { sl = /^es(-(es|ea|ic|gq))?$/.test(l) ? 'es' : 'es-419'; break; }
 							if (b === 'pt') { sl = /^pt(-br)?$/.test(l) ? 'pt-br' : 'pt-pt'; break; }
 							if (b === 'zh') { sl = /^(tw|hk|mo|hant)/.test(l.slice(3)) ? 'zh-tw' : 'zh-cn'; break; }
+							if (b === 'ku' && /-(arab|iq|ir)\b/.test(l)) continue;
 							if (alias[b]) { sl = alias[b]; break; }
 							if (shown.indexOf(' ' + b + ' ') >= 0) { sl = b; break; }
 						}
+						// The first one has no pack here and the app shows the next one: titles in that one too (i18n setStandIn).
+						var next = saved('holyarrs-lang-stand-in');
+						if (next && shown.indexOf(' ' + next + ' ') >= 0) sl = next;
 					}
 					var hd = { Accept: 'application/json', 'X-HolyArrs-Language': sl };
 					for (var i = 0; i < asks.length; i++) {

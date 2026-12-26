@@ -59,7 +59,7 @@ func TestMyLanguage(t *testing.T) {
 	if resp, out := own.do(t, f, "PUT", "/api/v1/my/language", `{"language":"de"}`); resp.StatusCode != 200 || !strings.Contains(out, `"language":"de"`) {
 		t.Fatalf("put: %d %s", resp.StatusCode, out)
 	}
-	for _, l := range []string{"zh-tw", "pt-pt", "nb", "he", "th", "be", "ga", "lb", "mt", "nn"} {
+	for _, l := range []string{"zh-tw", "pt-pt", "nb", "he", "th", "be", "ga", "lb", "mt", "nn", "eo", "ku", "ky", "lo", "tg"} {
 		if resp, out := own.do(t, f, "PUT", "/api/v1/my/language", `{"language":"`+l+`"}`); resp.StatusCode != 200 || !strings.Contains(out, `"language":"`+l+`"`) {
 			t.Fatalf("put %s: %d %s", l, resp.StatusCode, out)
 		}

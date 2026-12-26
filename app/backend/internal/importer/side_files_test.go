@@ -15,7 +15,8 @@ import (
 
 func init() {
 	UseLanguages(func(s string) string {
-		return map[string]string{"en": "en", "eng": "en", "english": "en", "fr": "fr", "french": "fr", "de": "de", "be": "be", "mt": "mt"}[s]
+		s, _, _ = strings.Cut(s, "-") // as the real one does: "lo-fi" gives lo
+		return map[string]string{"en": "en", "eng": "en", "english": "en", "fr": "fr", "french": "fr", "de": "de", "es": "es", "sv": "sv", "in": "id", "be": "be", "mt": "mt", "eo": "eo", "ku": "ku", "ckb": "ckb", "ky": "ky", "kir": "ky", "lo": "lo", "lao": "lo", "tg": "tg", "as": "as", "asm": "as", "ceb": "ceb", "jav": "jv", "or": "or", "ori": "or", "su": "su", "sun": "su", "ht": "ht", "hat": "ht", "haitian": "ht", "mg": "mg", "gd": "gd", "sd": "sd", "snd": "sd", "ha": "ha", "hausa": "ha", "ibo": "ig", "so": "so", "som": "so", "somali": "so", "yo": "yo", "yor": "yo"}[s]
 	})
 }
 
@@ -73,7 +74,7 @@ func TestSideFilesSingleVideoAndSubsFolder(t *testing.T) {
 	}
 }
 
-// "Be" and "Mt" in a title are English words, not Belarusian or Maltese (#2954).
+// "Be", "Lo", "Sun" or "So" in a name are words, not Belarusian, Lao, Sundanese or Somali (#2954 to #2958).
 func TestSideFilesTitleWordIsNoLanguage(t *testing.T) {
 	for _, c := range [][3]string{
 		{"How.to.Be.Single.2016.1080p.mkv", "How.to.Be.Single.2016.eng.srt", "M.en.srt"},
@@ -82,9 +83,130 @@ func TestSideFilesTitleWordIsNoLanguage(t *testing.T) {
 		{"Movie.2016.1080p.mkv", "Movie.2016.be.srt", "M.be.srt"},
 		{"How.to.Be.Single.2016.mkv", "How.to.Be.Single.2016.be.srt", "M.be.srt"},
 		{"Movie.2016.mkv", "2_mt.srt", "M.mt.srt"},
+		{"Lo.Example.2012.1080p.mkv", "Lo.Example.2012.es.srt", "M.es.srt"},
+		{"Kir.Royal.S01.1080p.mkv", "Kir.Royal.S01.de.srt", "M.de.srt"},
+		{"Movie.2016.1080p.mkv", "Movie.2016.lo.srt", "M.lo.srt"},
+		{"Movie.2016.1080p.mkv", "3_kir.srt", "M.ky.srt"},
+		{"The.Impossible.2012.1080p.mkv", "Lo.imposible.2012.es.srt", "M.es.srt"},
+		{"Movie.2016.1080p.mkv", "[TG] Movie.2016.eng.srt", "M.en.srt"},
+		{"Lo-Fi.2023.1080p.mkv", "Lo-Fi.2023.en.srt", "M.en.srt"},
+		{"Lo-Fi.2023.1080p.mkv", "Lo-Fi.2023.srt", "M.srt"},
+		{"EO.2022.1080p.mkv", "EO.2022.eng.srt", "M.en.srt"},
+		{"Movie.2020.KU.1080p.mkv", "2_ku.srt", "M.ku.srt"},
+		{"Movie.2016.1080p.mkv", "[TG] Movie.2016.srt", "M.srt"},
+		{"The.Impossible.2012.mkv", "Lo.imposible.2012.srt", "M.srt"},
+		{"Movie.2016.1080p.mkv", "Movie.2016.1080p.lo.forced.srt", "M.lo.forced.srt"},
+		{"Movie.2020.EO.mkv", "2_eo.srt", "M.eo.srt"},
+		{"Movie.2016.mkv", "Movie.2016.lo-LA.srt", "M.lo.srt"},
+		{"Movie.2016.mkv", "Movie.2016.so-SO.srt", "M.so.srt"},
+		{"Movie.2016.1080p.mkv", "Movie.2016.mt_MT.srt", "M.mt.srt"},
+		{"3f9a1c.mkv", "So-Called.Example.srt", "M.srt"},
+		{"As.Good.as.It.Gets.1997.1080p.mkv", "As.Good.as.It.Gets.1997.en.srt", "M.en.srt"},
+		{"As.Good.as.It.Gets.1997.1080p.mkv", "As.Good.as.It.Gets.1997.srt", "M.srt"},
+		{"As.Good.as.It.Gets.1997.1080p.mkv", "As.Good.as.It.Gets.1997.as.srt", "M.as.srt"},
+		{"3f9a1c.mkv", "As.Good.as.It.Gets.1997.en.srt", "M.en.srt"},
+		{"3f9a1c.mkv", "Do.or.Die.srt", "M.srt"},
+		{"3f9a1c.mkv", "Empire.of.the.Sun.srt", "M.srt"},
+		{"3f9a1c.mkv", "Rising.Sun.1993.french.srt", "M.fr.srt"},
+		{"Or.2004.1080p.mkv", "or.srt", "M.srt"},
+		{"3f9a1c.mkv", "As-Is.2019.en.srt", "M.en.srt"},
+		{"Show.S01E05.mkv", "Show.S01E05.As.You.Were.en.srt", "M.en.srt"},
+		{"Show.S01E05.mkv", "Show.S01E05.Do.or.Die.srt", "M.srt"},
+		{"Show.S01E05.mkv", "Show.S01E05.or.forced.srt", "M.or.forced.srt"},
+		{"Movie.mkv", "Movie.as.srt", "M.as.srt"},
+		{"3f9a1c.mkv", "K\u0131rm\u0131z\u0131.Su.srt", "M.srt"},
+		{"3f9a1c.mkv", "As-Is.srt", "M.srt"},
+		{"Movie.2016.1080p.mkv", "Movie.2016.or.forced.srt", "M.or.forced.srt"},
+		{"Movie.2016.1080p.mkv", "Movie.2016.1080p.as.srt", "M.as.srt"},
+		{"Movie.2016.1080p.mkv", "2_sun.srt", "M.su.srt"},
+		{"Movie.2016.1080p.mkv", "asm.srt", "M.as.srt"},
+		{"Movie.2016.1080p.mkv", "Movie.2016.ceb.srt", "M.ceb.srt"},
+		{"The.Hat.2016.1080p.mkv", "The.Hat.2016.eng.srt", "M.en.srt"},
+		{"The.Hat.2016.1080p.mkv", "The.Hat.2016.srt", "M.srt"},
+		{"The.Hat.2016.1080p.mkv", "The.Hat.2016.1080p.hat.srt", "M.ht.srt"},
+		{"3f9a1c.mkv", "The.Hat.srt", "M.srt"},
+		{"3f9a1c.mkv", "The.Hat.2016.en.srt", "M.en.srt"},
+		{"3f9a1c.mkv", "The.Haitian.2016.en.srt", "M.en.srt"},
+		{"3f9a1c.mkv", "Show.S01E05.Hat-Trick.en.srt", "M.en.srt"},
+		{"3f9a1c.mkv", "Show.S01E05.Dad's.Hat.srt", "M.srt"},
+		{"3f9a1c.mkv", "Hat-Trick.srt", "M.srt"},
+		{"3f9a1c.mkv", "gd-movie-1080p.srt", "M.srt"},
+		{"3f9a1c.mkv", "2_hat.srt", "M.ht.srt"},
+		{"3f9a1c.mkv", "Haitian Creole [SDH].srt", "M.ht.hi.srt"},
+		{"3f9a1c.mkv", "2_sd_forced.srt", "M.sd.forced.srt"},
+		{"3f9a1c.mkv", "3_ckb.srt", "M.ckb.srt"},
+		{"Movie.2016.480p.mkv", "Movie.2016.SD.srt", "M.srt"},
+		{"Movie.2016.480p.mkv", "Movie.2016.480p.SD.x264.srt", "M.srt"},
+		{"Movie.2016.480p.mkv", "Movie.2016.SD.fr.srt", "M.fr.srt"},
+		{"Movie.2016.480p.mkv", "Movie.2016.SD-GRP.en.srt", "M.en.srt"},
+		{"Movie.2016.480p.mkv", "Movie.2016.snd.srt", "M.sd.srt"},
+		{"Movie.2016.mkv", "Movie.2016.SD.en.srt", "M.en.srt"},
+		{"Movie.2016.mkv", "Movie.2016.MG.en.srt", "M.en.srt"},
+		{"Movie.2016.mkv", "Movie.2016.gd.srt", "M.gd.srt"},
+		{"Movie.2016.1080p.mkv", "Movie.2016.1080p.ht.1.srt", "M.ht.srt"},
+		{"Movie.2016.1080p.mkv", "Movie.2016.1080p.ht_HT.srt", "M.ht.srt"},
+		{"Movie.2016.1080p.mkv", "Movie.2016.1080p.sd_PK.forced.srt", "M.sd.forced.srt"},
+		{"Movie.2016.1080p.mkv", "Movie.2016.1080p.sd_IN.srt", "M.sd.srt"}, // "in" is also an old code of Indonesian
+		{"Movie.2016.1080p.mkv", "Movie.2016.1080p.mg.default.srt", "M.mg.srt"},
+		{"Movie.2016.1080p.mkv", "Movie.2016.ht.srt", "M.srt"}, // not the video's whole name: could be a group
+		{"3f9a1c.mkv", "Hat.2016.srt", "M.srt"},
+		{"Movie.2016.1080p-MG.mkv", "Movie.2016.1080p-MG.srt", "M.srt"},
+		{"Movie.2016.1080p-MG.mkv", "Movie 2016 1080p MG.srt", "M.srt"},
+		{"Movie.2016.1080p.mkv", "Movie.2016.1080p.WEB-DL.H.264.MG.srt", "M.srt"},
+		{"So.I.Married.an.Example.1993.1080p.mkv", "So.I.Married.an.Example.1993.srt", "M.srt"},
+		{"So.I.Married.an.Example.1993.1080p.mkv", "So.I.Married.an.Example.1993.en.srt", "M.en.srt"},
+		{"So.I.Married.an.Example.1993.1080p.mkv", "So.I.Married.an.Example.1993.som.srt", "M.so.srt"},
+		{"a1b2c3.mkv", "So.I.Married.an.Example.1993.en.srt", "M.en.srt"},
+		{"a1b2c3.mkv", "Ha.Ha.Example.1993.srt", "M.srt"},
+		{"a1b2c3.mkv", "Yo-Yo.Example.fr.srt", "M.fr.srt"},
+		{"Yo-Yo.1993.mkv", "yo-yo.srt", "M.srt"},
+		{"Yor.Example.1983.mkv", "Yor.Example.1983.fr.srt", "M.fr.srt"},
+		{"Man.som.exempel.2009.mkv", "Man.som.exempel.2009.sv.srt", "M.sv.srt"},
+		{"Movie.2016.mkv", "Movie.2016.so.srt", "M.so.srt"},
+		{"Movie.2016.mkv", "Movie.2016.so.forced.srt", "M.so.forced.srt"},
+		{"Movie.2016.1080p.mkv", "Movie.2016.yo.1.srt", "M.yo.srt"},
+		{"Movie.mkv", "Movie.so.1.srt", "M.so.srt"},
+		{"Movie.2016.1080p.mkv", "2_som.srt", "M.so.srt"},
+		{"Movie.2016.1080p.mkv", "4_ha.sdh.srt", "M.ha.hi.srt"},
+		{"The.Somali.Captain.2013.1080p.mkv", "The.Somali.Captain.2013.en.srt", "M.en.srt"},
+		{"The.Somali.Captain.2013.1080p.mkv", "The.Somali.Captain.2013.srt", "M.srt"},
+		{"Movie.2016.1080p.mkv", "2_Somali.srt", "M.so.srt"},
+		{"So.Example.1993.1080p.mkv", "So.Example.1993.so.srt", "M.so.srt"},
+		{"Artist - So (1986) 1080p.mkv", "Artist - So.srt", "M.srt"},
+		{"a1b2c3.mkv", "Artist - So.srt", "M.srt"},
+		{"Movie.2016.mkv", "Movie.2016.ha-NG.srt", "M.ha.srt"},
+		{"Movie.2016.mkv", "Movie.2016.so.default.srt", "M.so.srt"},
+		{"Movie.Name.2016.1080p.mkv", "Movie.Name.be.srt", "M.be.srt"},
+		{"Movie.Name.2016.1080p.mkv", "Movie.Name.2016.BluRay.be.srt", "M.be.srt"},
+		{"Movie.Name.2016.1080p.mkv", "Movie.Name.2016.WEB-DL.mt.srt", "M.mt.srt"},
+		{"Movie.Name.2016.1080p.mkv", "Movie.Name.2016.1080p.BluRay.x264.GRP.eo.forced.srt", "M.eo.forced.srt"},
+		{"Movie.Name.2016.1080p.mkv", "Movie.Name.lo.srt", "M.lo.srt"},
+		{"Movie.Name.2016.1080p.mkv", "Movie.Name.2016.1080p.BluRay-GRP.be.srt", "M.be.srt"},
+		{"Movie.Name.2016.mkv", "Movie.Name.2016.WEB.be.srt", "M.be.srt"},
+		{"Movie.Name.2016.mkv", "Movie.Name.2016.YTS.be.srt", "M.be.srt"},
+		{"Movie.Name.2016.mkv", "Movie.Name.2016.EXTENDED.eo.srt", "M.eo.srt"},
+		{"Movie.Name.2016.mkv", "Movie.Name.2016.Directors.Cut.mt.srt", "M.mt.srt"},
+		{"Show.S01E05.mkv", "Show.S01E05.Born.to.Be.srt", "M.srt"},
+		{"3f9a1c.mkv", "1917.Born.to.Be.srt", "M.srt"},
+		{"Movie.Name.2016.1080p.mkv", "subtitle_be.srt", "M.be.srt"},
+		{"Movie.Name.2016.1080p.mkv", "sub.eo.srt", "M.eo.srt"},
+		{"Movie.Name.2016.1080p.mkv", "Movie.Name.2016.1080p.be.full.srt", "M.be.srt"},
+		{"Movie.Name.2016.1080p.mkv", "02_be_full.srt", "M.be.srt"},
+		{"Movie.Name.2016.1080p.mkv", "Movie.Name.2016.be.signs.srt", "M.be.srt"},
+		{"Movie.Name.2016.1080p.mkv", "Movie.Name.2016.som.Somali.srt", "M.so.srt"},
+		{"Born.to.Be.1970.1080p.mkv", "Born.to.Be.srt", "M.srt"},
+		{"3f9a1c.mkv", "Born.to.Be.srt", "M.srt"},
+		{"3f9a1c.mkv", "Show.2016.S01E05.Born.to.Be.srt", "M.srt"},
+		{"Born.to.Be.1970.1080p.mkv", "Born.to.Be.be.srt", "M.be.srt"},
+		{"How.to.Be.Single.2016.1080p.mkv", "How.to.Be.srt", "M.srt"},
 	} {
 		if got := targetsOf(sideFilesFor("/d/"+c[0], "/lib/M/M.mkv", []string{"/d/" + c[1]}, true, false, []string{"srt"})); got != c[2] {
 			t.Errorf("%s beside %s: got %s, want %s", c[1], c[0], got, c[2])
+		}
+	}
+	for _, c := range [][2]string{{"Show.S01E02.So.Long.en.srt", "M.en.srt"}, {"Show.S01E02.So.Long.srt", "M.srt"}, {"Show.S01E02.Den.som.vet.sv.srt", "M.sv.srt"}, {"Show.S01E02.som.srt", "M.so.srt"}, {"Show.S01E02.Yo-Yo.srt", "M.srt"}, {"Show - S01E02 - So.srt", "M.srt"}, {"Show - S01E02.so.srt", "M.so.srt"}} {
+		if got := targetsOf(sideFilesFor("/d/Show.S01E02.1080p.mkv", "/lib/M/M.mkv", []string{"/d/" + c[0]}, false, true, []string{"srt"})); got != c[1] {
+			t.Errorf("%s: got %s, want %s", c[0], got, c[1])
 		}
 	}
 }

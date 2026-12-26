@@ -14,6 +14,12 @@ const star = (cx: number, cy: number, s: number, c: string) =>
 	}).join(' '), c);
 const nordic = (bg: string, cr: string, inner?: string) =>
 	r(0, 0, 30, 20, bg) + r(8, 0, 6, 20, cr) + r(0, 7, 30, 6, cr) + (inner ? r(9.5, 0, 3, 20, inner) + r(0, 8.5, 30, 3, inner) : '');
+/** A disc with n pointed rays. */
+const sun = (cx: number, cy: number, s: number, n: number, c: string, core = 0.62) =>
+	p(Array.from({ length: n * 2 }, (_, i) => {
+		const a = (Math.PI / n) * i - Math.PI / 2, d = i % 2 ? s * core : s;
+		return `${(cx + d * Math.cos(a)).toFixed(1)},${(cy + d * Math.sin(a)).toFixed(1)}`;
+	}).join(' '), c);
 const crescent = (x: number, y: number, s: number, c: string, bg: string) => o(x, y, s, c) + o(x + s * 0.3, y, s * 0.8, bg);
 
 const US = H(...Array.from({ length: 13 }, (_, i) => (i % 2 ? '#fff' : '#b22234'))) + r(0, 0, 12, 10.77, '#3c3b6e');
@@ -62,6 +68,14 @@ const F: Record<string, string> = {
 	ga: V('#169b62', '#fff', '#ff883e'),
 	lb: H('#ed2939', '#fff', '#00a1de'),
 	mt: V('#fff', '#cf142b') + r(4.1, 2, 1.8, 6, '#96918f') + r(2, 4.1, 6, 1.8, '#96918f') + o(5, 5, 0.9, '#cf142b'),
+	// The green star of the Esperanto movement, and the Kurdish flag: neither stands for a state.
+	eo: r(0, 0, 30, 20, '#090') + r(0, 0, 10, 10, '#fff') + star(5, 5.3, 4.2, '#090'),
+	ku: H('#ed2024', '#fff', '#278e43') + sun(15, 10, 5, 21, '#febd11'),
+	ky: r(0, 0, 30, 20, '#e8112d') + sun(15, 10, 6.4, 40, '#ffef00', 0.8) + o(15, 10, 4, '#e8112d') + o(15, 10, 3.4, '#ffef00')
+		+ '<path d="M12 8.6q3.6 1 5.2 4.2M12.9 7.4q3.4 1.2 5 4.4M18 8.6q-3.6 1-5.2 4.2M17.1 7.4q-3.4 1.2-5 4.4" stroke="#e8112d" stroke-width="0.5" fill="none"/>',
+	lo: r(0, 0, 30, 20, '#ce1126') + r(0, 5, 30, 10, '#002868') + o(15, 10, 4, '#fff'),
+	tg: r(0, 0, 30, 20, '#fff') + r(0, 0, 30, 5.71, '#c00') + r(0, 14.29, 30, 5.71, '#060') + p('13.1,12.6 12.6,10.2 13.9,11 15,9.6 16.1,11 17.4,10.2 16.9,12.6', '#f8c300')
+		+ [[11.4, 11], [11.9, 9.3], [13.2, 8], [15, 7.5], [16.8, 8], [18.1, 9.3], [18.6, 11]].map(([x, y]) => star(x, y, 0.8, '#f8c300')).join(''),
 	'zh-cn': r(0, 0, 30, 20, '#de2910') + star(5, 5, 3, '#ffde00') + star(10, 2, 1, '#ffde00') + star(12, 4, 1, '#ffde00') + star(12, 7, 1, '#ffde00') + star(10, 9, 1, '#ffde00'),
 	'zh-tw': r(0, 0, 30, 20, '#fe0000') + r(0, 0, 15, 10, '#000095') + o(7.5, 5, 3.2, '#fff') + o(7.5, 5, 2.2, '#000095') + o(7.5, 5, 1.8, '#fff'),
 	ja: r(0, 0, 30, 20, '#fff') + o(15, 10, 6, '#bc002d'),
