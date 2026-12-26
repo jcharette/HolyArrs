@@ -214,6 +214,9 @@ type Person struct {
 	Hidden []string
 	// Qualities is the person's own choice of lines (nil: not read yet).
 	Qualities *PersonQualities
+	// switched: fourKInstead put this request on the 4K line and checked
+	// the anime rule for it, so the rule is not asked again.
+	switched bool
 }
 
 // ErrAboveLimit is behind every ask refused for the asker's age-rating
@@ -554,15 +557,17 @@ func (s *Service) ask(ctx context.Context, p Person, tmdbID string, q QualityLin
 		}
 	}
 	title := domain.Ask{Kind: "movie", TMDBID: tmdbID}
-	q, err := s.animeLine(ctx, title, q)
-	if err != nil {
-		return Result{}, err
+	if !p.switched {
+		var err error
+		if q, err = s.animeLine(ctx, title, q); err != nil {
+			return Result{}, err
+		}
 	}
 	fourK = q.ID == QualityFourK
 	// An open ask for the same movie and copy: join it. The lines on the
 	// main copy share one open ask.
 	var openID int64
-	err = db.QueryRowContext(ctx, askSQL, tmdbID, q.ID, q.Extra).Scan(&openID)
+	err := db.QueryRowContext(ctx, askSQL, tmdbID, q.ID, q.Extra).Scan(&openID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return Result{}, err
 	}

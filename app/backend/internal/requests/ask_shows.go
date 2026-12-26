@@ -123,8 +123,10 @@ func (s *Service) askShow(ctx context.Context, p Person, id string, seasons []in
 		want, eps = []int{}, []domain.AskEpisodes{}
 	}
 	title := domain.Ask{Kind: "show", Ref: id, SourceIDs: sh.IDs}
-	if q, err = s.animeLine(ctx, title, q); err != nil {
-		return Result{}, err
+	if !p.switched {
+		if q, err = s.animeLine(ctx, title, q); err != nil {
+			return Result{}, err
+		}
 	}
 	fourK = q.ID == QualityFourK
 	open, err := openShowAsks(ctx, db, sh.IDs, q)

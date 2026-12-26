@@ -59,7 +59,9 @@ func otherCopy(want string) AlsoCopy {
 // fourKInstead is the 4K line when p gets both copies and the Library has
 // a's title without its 4K copy (tid is its Library id, 0 when only a
 // server holds it), so their plain request fetches that instead of being
-// told the title is there. p comes back allowed to have it.
+// told the title is there. p comes back allowed to have it, and marked as
+// switched: the anime check asks the metadata server, whose answer can
+// change, and a second look could send the request back and forth.
 func (s *Service) fourKInstead(ctx context.Context, p Person, tid int64, a domain.Ask, q QualityLine) (Person, QualityLine, bool) {
 	if q.ID == QualityFourK || !s.getsBoth(ctx, p.UserID, a.Kind) {
 		return p, q, false
@@ -69,8 +71,8 @@ func (s *Service) fourKInstead(ctx context.Context, p Person, tid int64, a domai
 	}
 	l, err := builtInLine(ctx, s.Store.Read(), a.Kind, true)
 	if err == nil {
-		// Anime whose anime 4K rule is Never gets no 4K copy: the 4K
-		// request would turn back into this plain one and ask again.
+		// Anime whose anime 4K rule is Never gets no 4K copy, so this
+		// stays a plain request.
 		l, err = s.animeLine(ctx, a, l)
 	}
 	if err != nil {
@@ -81,7 +83,7 @@ func (s *Service) fourKInstead(ctx context.Context, p Person, tid int64, a domai
 		return p, q, false
 	}
 	// Approved straight away whenever their plain request would be.
-	p.NoFourK, p.AutoApproveFourK = false, true
+	p.NoFourK, p.AutoApproveFourK, p.switched = false, true, true
 	return p, l, true
 }
 

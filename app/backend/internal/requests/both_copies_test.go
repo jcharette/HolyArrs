@@ -263,6 +263,50 @@ func TestBothCopiesAnimeWithNoFourK(t *testing.T) {
 		ownOn(t, r, "Jelly", [2]string{"show", "tvdb:200"})
 		told(t, func(c context.Context) (Result, error) { return r.svc.AskShow(c, r.ana, "tmdb:100", nil) })
 	})
+	// The metadata server is busy on every other look and says anime on the
+	// rest. The first answer counts, so the request ends after one look.
+	firstLook := func(t *testing.T, r *rig, ask func(context.Context) (Result, error)) {
+		t.Helper()
+		looks := 0
+		r.svc.AnimeMap = func(context.Context, string, string) (metadata.AnimeMap, error) {
+			if looks++; looks%2 == 1 {
+				return metadata.AnimeMap{}, metadata.ErrServiceBusy
+			}
+			return metadata.AnimeMap{Entries: []metadata.AnimeEntry{{}}}, nil
+		}
+		soon, cancel := context.WithTimeout(ctx, 10*time.Second)
+		defer cancel()
+		if res, err := ask(soon); err != nil || !res.Ask.FourK || looks != 1 {
+			t.Fatalf("want a 4K request after one look, got %+v %v after %d", res.Ask, err, looks)
+		}
+	}
+	t.Run("a movie whose anime check changes its answer", func(t *testing.T) {
+		r := newRig(t)
+		if _, err := library.AddMovie(ctx, r.st, movie("Dune: Part Two", 2024, "693134"), library.AddOptions{}, nil, r.clock, domain.System); err != nil {
+			t.Fatal(err)
+		}
+		never(t, r)
+		firstLook(t, r, func(c context.Context) (Result, error) { return r.svc.Ask(c, r.ana, "693134") })
+	})
+	t.Run("a show on a server whose anime check changes its answer", func(t *testing.T) {
+		r := animeShow(t)
+		ownOn(t, r, "Jelly", [2]string{"show", "tvdb:200"})
+		firstLook(t, r, func(c context.Context) (Result, error) { return r.svc.AskShow(c, r.ana, "tmdb:100", nil) })
+	})
+	t.Run("a line kept as its own copy", func(t *testing.T) {
+		r := newOwnCopyRig(t, false, true).rig
+		dub, err := r.svc.AskQuality(ctx, r.bo, "900002", "own-dub")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := r.svc.Approve(ctx, dub.Ask.ID, r.luis, ApproveOptions{}); err != nil {
+			t.Fatal(err)
+		}
+		pinExec(t, r, "UPDATE asks SET state = 'available'")
+		r.svc.AnimeMap = (&mapCounter{known: map[string]bool{"tmdb_movie:900002": true}}).read
+		never(t, r)
+		told(t, func(c context.Context) (Result, error) { return r.svc.AskQuality(c, r.ana, "900002", "own-dub") })
+	})
 	t.Run("a title that is not anime", func(t *testing.T) {
 		r := newRig(t)
 		if _, err := library.AddMovie(ctx, r.st, movie("Dune: Part Two", 2024, "693134"), library.AddOptions{}, nil, r.clock, domain.System); err != nil {
