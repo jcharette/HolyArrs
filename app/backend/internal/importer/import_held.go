@@ -58,3 +58,18 @@ func carryHeld(results []mediafiles.PlaceResult, recorded string) []mediafiles.P
 	results[0].HeldAside = recorded
 	return results
 }
+
+// setAsideBefore are the old copies the earlier try of a show or album import set
+// aside.
+func setAsideBefore(prior []mediafiles.Import) []string {
+	held := []string{}
+	for _, imp := range prior {
+		for _, r := range imp.Result {
+			if r.HeldAside != "" {
+				held = append(held, r.HeldAside)
+			}
+			held = append(held, r.HeldAsideMore...)
+		}
+	}
+	return held
+}

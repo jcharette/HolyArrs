@@ -3,6 +3,7 @@ package health
 import (
 	"context"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"sort"
@@ -15,6 +16,7 @@ import (
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/doctor"
@@ -417,6 +419,15 @@ func (e *Engine) trailers(ctx context.Context) ([]Result, error) {
 	return []Result{r}, nil
 }
 
+// otherDrive says a Library folder's drive is not the one HolyArrs used before.
+func (e *Engine) otherDrive(ctx context.Context, lf mediafiles.LibraryFolder) bool {
+	lost, err := library.NoteDrive(ctx, e.Store, lf)
+	if err != nil {
+		log.Printf("health: Library folder %s: %v", lf.Path, err)
+	}
+	return lost
+}
+
 func mb(n int64) string { return strconv.FormatInt(n>>20, 10) + " MB" }
 
 // folders checks each movie Library folder: it must be there, and its disk
@@ -448,6 +459,8 @@ func (e *Engine) folders(ctx context.Context) ([]Result, error) {
 			r.State, r.Message = Error, "Library folder "+name+" is not a folder"
 		case lf.LookOnly:
 			// look-only: nothing is written there, so writes, hardlinks and room do not matter
+		case e.otherDrive(ctx, lf):
+			r.State, r.Message = Error, "Library folder "+name+" is empty or does not look like the drive used before, so nothing is put there. Check that the disk or share is mounted (in Docker, restart the container after that), or say in Settings › Libraries that this drive is right"
 		case lf.Health == "read_only":
 			r.State, r.Message = Error, "HolyArrs cannot write to the Library folder "+name
 		case lf.Health == "no_hardlink" && !lf.CopiesExpected:

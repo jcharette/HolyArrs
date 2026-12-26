@@ -179,7 +179,11 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 		return nil, err
 	}
 	if len(prior) == 1 && !dryRun {
-		restoreMoves(&prior[0])
+		restoreMoves(&prior[0]) // first: one under a drive that is still away can be reached only now
+		// Still away: what the first try wrote down stays as it is.
+		if err := im.folderThere(ctx, lf, false, d.ID, by); err != nil {
+			return nil, err
+		}
 	}
 	sweepPlaces(ctx, db, placesOf(prior)) // what a run cut short left there, before any free space is counted
 	unpacked, cleanup, unpackWhy := unpackRars(ctx, d.ID, root, cands, rules, dryRun)
@@ -351,18 +355,16 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 			}
 		}
 	}
-	proof := imp.Result
-	imp.Result = execute(plan, trackCopy(d.ID, im.Ops), resumable)
-	keepProof(imp.Result, proof)
+	if err := im.placeFiles(ctx, lf, imp, plan, resumable); err != nil {
+		return imp, err
+	}
 	im.copyRefused(ctx, imp, unpacked, sl.ID, ti.ID, d.ID, by)
 	im.placeSideFiles(ctx, imp.FromPath, plan, imp.Result, false, nil)
 	if heldEarly != "" {
 		imp.Result[sameIdx].HeldAside = heldEarly
 	}
-	if crashAt != nil {
-		if err := crashAt("placed"); err != nil {
-			return imp, err
-		}
+	if err := im.stillThere(ctx, lf, imp, by); err != nil {
+		return imp, err
 	}
 	replacedTo := heldEarly
 	var stuckErr error // the old copy could not be put back (#1849)

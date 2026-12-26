@@ -19,7 +19,7 @@
 	import { api, ApiError } from '#lib/core/api.ts';
 	import { recheckSettingsStatus } from '#lib/alerts/index.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
-	import { FileCheck, FolderProcess, SavedTrailersCard, StorageGroups, folderMissing, qualityFor, qualityBody, qualityValue, qualityChoices, defaultChoice, savedDefaults } from '#lib/mediafiles/index.ts';
+	import { FileCheck, FolderOtherDrive, FolderProcess, SavedTrailersCard, StorageGroups, folderMissing, qualityFor, qualityBody, qualityValue, qualityChoices, defaultChoice, savedDefaults } from '#lib/mediafiles/index.ts';
 	import type { TitleDefaults } from '#lib/mediafiles/index.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { session } from '#lib/core/session.svelte.ts';
@@ -337,7 +337,7 @@
 	// Look only: nothing is written there, so writes and hardlinks do not matter.
 	const lookOk = (f: LibraryFolder) => !!f.look_only && f.health !== 'missing';
 	const rowTone = (f: LibraryFolder) => (copiesOk(f) || lookOk(f) ? 'ok' : tone(f.health));
-	const rowHealth = (f: LibraryFolder) => (lookOk(f) ? t('settings.libraryFolders.lookOnlyState') : copiesOk(f) ? t('settings.libraryFolders.copiesExpectedState') : f.health === 'ok' ? t('settings.libraryFolders.stateInstant') : folderHealth(f.health));
+	const rowHealth = (f: LibraryFolder) => (f.other_drive ? t('settings.libraryFolders.otherDriveState') : lookOk(f) ? t('settings.libraryFolders.lookOnlyState') : copiesOk(f) ? t('settings.libraryFolders.copiesExpectedState') : f.health === 'ok' ? t('settings.libraryFolders.stateInstant') : folderHealth(f.health));
 	// The one /data folder layout that makes imports instant.
 	const copiesDoc = 'https://docs.holyarrs.com/start/folders/';
 	async function setCopies(f: LibraryFolder, on: boolean) {
@@ -493,7 +493,7 @@
 					<div class="top"><span class="name">{f.label || f.path}</span><span class="kind" data-testid="folder-kind">{f.kind === 'show' ? t('settings.libraryFolders.forShows') : f.kind === 'music' ? t('settings.libraryFolders.forMusic') : t('settings.libraryFolders.forMovies')}</span></div>
 				{/if}
 				<div class="where"><bdi dir="ltr">{shortPath(f.path)}</bdi></div>
-				{#if f.health_reason && rowTone(f) !== 'ok' && f.health !== 'no_hardlink'}<div class="why {rowTone(f)}">{f.health_reason}</div>{/if}
+				{#if !f.other_drive && f.health_reason && rowTone(f) !== 'ok' && f.health !== 'no_hardlink'}<div class="why {rowTone(f)}">{f.health_reason}</div>{/if}
 			</div>
 			<div class="free">{#each [freeParts(f.free_space)] as fp}{#if fp[0].trim()}<small>{fp[0].trim()}</small>{/if}<b>{bytes(f.free_space)}</b>{#if fp[1]?.trim()}<small>{fp[1].trim()}</small>{/if}{/each}</div>
 			{#if rules.length}
@@ -517,7 +517,7 @@
 				<IconButton icon="pencil" label={t('settings.libraryFolders.renameOf', { path: f.path })} type="button" tooltip={false} disabled={busyId === f.id} onclick={() => ((editing = f.id), (editLabel = f.label))} />
 				<IconButton icon="folderMove" label={t('settings.libraryFolders.changePathOf', { path: f.path })} type="button" tooltip={false} disabled={busyId === f.id} aria-expanded={moving === f.id} onclick={() => openMove(f)} />
 				<IconButton icon="trash" label={t('settings.libraryFolders.removePath', { path: f.path })} type="button" tooltip={false} disabled={busyId === f.id} onclick={() => remove(f)} />
-			</div>
+			</div>{#if f.other_drive}<div class="nt lo od"><span class="ql" aria-hidden="true"></span><div class="nv"><FolderOtherDrive folder={f} {canEdit} onsaved={(n) => (took(n), void recheckSettingsStatus('library_folder'))} /></div></div>{/if}
 			{#if canEdit || f.new_title_tags?.length}
 				<div class="nt" data-testid="folder-tags">
 					<label class="ql" for="nt-{f.id}">{t('settings.libraryFolders.newTags')}</label>
@@ -724,7 +724,6 @@
 	.fl {
 		border: var(--sheet-edge); border-radius: var(--sheet-r);
 		background: var(--sheet-bg);
-		
 		box-shadow: var(--sheet-shadow);
 		overflow: hidden;
 	}
@@ -767,6 +766,7 @@
 		.folder .nt.np { grid-area: np; }
 		.folder .nt.lo { grid-area: lo; }
 		.folder .nt.flt { grid-area: flt; }
+		.folder:has(.od) { grid-template-areas: 'ic grow grow' 'ic st st' 'ic od od' 'ic free free' 'ic q q' 'ic acts acts' 'ic nt nt' 'ic na na' 'ic np np' 'ic lo lo' 'ic flt flt'; } .folder .nt.od { grid-area: od; }
 		.nt.lo .ql { display: none; }
 		.nt .ql { padding: 0; font: 400 15px/1.3 var(--font-ui); color: var(--text); }
 		.folder .qpick { grid-area: q; width: auto; border-block: 1px solid var(--line); }

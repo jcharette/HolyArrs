@@ -3046,6 +3046,8 @@
 	"server.health.holyarrs-cannot-write-to-the-library": "HolyArrs cannot write to the Library folder {name}",
 	"server.health.it-does-not-answer-holyarrs-tries": "It does not answer; HolyArrs tries again on its own. The log has the details.",
 	"server.health.library-folder-cannot-be-reached-is": "Library folder {name} cannot be reached (is the disk or share mounted?)",
+	"server.importer.it-is-empty-or-holds-other": "the folder is empty or holds other files, so it does not look like the drive HolyArrs used before",
+	"server.health.library-folder-is-another-drive": "Library folder {name} is empty or does not look like the drive used before, so nothing is put there. Check that the disk or share is mounted (in Docker, restart the container after that), or say in Settings › Libraries that this drive is right",
 	"server.health.library-folder-is-not-a-folder": "Library folder {name} is not a folder",
 	"server.health.library-folder-is-on-another-disk": "Library folder {name} is on another disk or mount than the downloads, so imports are copied, not hardlinked (each file takes its space twice while it seeds); to hardlink, put the downloads and this folder on one disk and one mount",
 	"server.health.sources-find-downloads-but-no-downloader": "Sources find {kind} downloads, but no {kind} Downloader is set up, so none can be sent",

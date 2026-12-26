@@ -1,6 +1,7 @@
 package library
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"database/sql"
@@ -197,7 +198,7 @@ func (s *Service) handleMove(ctx context.Context, r *jobs.Run) error {
 	// are back: then it waits minutes for them, not seconds.
 	before := readNotes(r.Job.Result)
 	if before == nil {
-		if err := s.afterCutOff(ctx, r, lf.Path); err != nil {
+		if err := s.afterCutOff(ctx, r, lf); err != nil {
 			return err
 		}
 	}
@@ -216,6 +217,7 @@ func (s *Service) handleMove(ctx context.Context, r *jobs.Run) error {
 	// How far it got is written down, and once every File is over the move is
 	// finished, also while the app stops.
 	done := context.WithoutCancel(ctx)
+	there := func() error { return importer.FolderThere(done, db, lf) }
 	moved, others, missing, left := 0, 0, 0, []string{}
 	for _, p := range plans {
 		p.heldOnly = heldOnly
@@ -258,7 +260,7 @@ func (s *Service) handleMove(ctx context.Context, r *jobs.Run) error {
 			if !st.inside(p) {
 				return undo(jobError{code: "blocked", msg: "a link leads a File outside its Library folder"})
 			}
-			if err := d.put(st); err != nil {
+			if err := d.put(st, there); err != nil {
 				return undo(fmt.Errorf("moving %s: %w", st.From, err))
 			}
 			if st.held {
@@ -267,7 +269,8 @@ func (s *Service) handleMove(ctx context.Context, r *jobs.Run) error {
 			moved++
 			_ = r.Progress(done, float64(moved)/float64(max(files, 1)), "moved "+filepath.Base(st.To))
 		}
-		if err := d.ready(); err != nil {
+		// The old files go next, so the new drive must still be there too.
+		if err := cmp.Or(d.ready(), there()); err != nil {
 			return undo(err)
 		}
 		notes.Over = true
@@ -302,7 +305,7 @@ func (s *Service) handleMove(ctx context.Context, r *jobs.Run) error {
 			left = append(left, stay...)
 			continue
 		}
-		o, l := clearOld(p, stay, false)
+		o, l := clearOld(p, stay, false, there)
 		others, left = others+o, append(left, l...)
 	}
 	if len(plans) == 0 {
@@ -317,7 +320,7 @@ func (s *Service) handleMove(ctx context.Context, r *jobs.Run) error {
 		}
 		moved = len(before.Plan.Steps)
 		if !heldOnly {
-			others, left = clearOld(before.Plan, left, true)
+			others, left = clearOld(before.Plan, left, true, there)
 		}
 		clearHeld(before.Plan.fromRoot, before.Held)
 	}
@@ -356,34 +359,6 @@ func (s *Service) Move(ctx context.Context, titleID, folderID int64, apply bool,
 	id, _, err := s.Queue.Enqueue(ctx, KindMoveTitle, &domain.Subject{Type: "title", ID: titleID},
 		map[string]any{"library_folder_id": folderID, "apply": apply, "by_hand": true}, moveKey(titleID, apply), by)
 	return id, err
-}
-
-// moveRest moves what is still in a Version folder after its Files moved,
-// as a whole-folder move would. It never replaces a file; one it cannot
-// move stays where it is and is listed, after those in stay.
-func moveRest(p MovePlan, stay []string) (int, []string) {
-	n, left := 0, stay
-	_ = filepath.WalkDir(p.FromDir, func(from string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || slices.Contains(stay, from) {
-			return nil
-		}
-		rel, err := filepath.Rel(p.FromDir, from)
-		if err != nil || !filepath.IsLocal(rel) {
-			return nil
-		}
-		to := filepath.Join(p.ToDir, rel)
-		if !importer.InsideReal(p.fromRoot, from) || !importer.InsideReal(p.toRoot, to) {
-			left = append(left, from)
-			return nil
-		}
-		if err := moveFile(from, to); err != nil {
-			left = append(left, from)
-			return nil
-		}
-		n++
-		return nil
-	})
-	return n, left
 }
 
 // ErrMoveBlocked starts the answer when a move cannot be done.

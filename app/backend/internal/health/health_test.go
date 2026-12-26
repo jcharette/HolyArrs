@@ -6,11 +6,14 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/updates"
 )
 
@@ -95,6 +98,38 @@ func TestLibraryFolderCheck(t *testing.T) {
 	w.exec(t, "UPDATE library_folders SET health = 'read_only'")
 	if c := w.run(t)["library_folder:1"]; c.State != Error {
 		t.Fatalf("read-only folder %+v", c)
+	}
+}
+
+// An empty folder under a drive that is not mounted is broken, before anything
+// else about it, until the drive is back. Nothing is put in a look-only one.
+func TestLibraryFolderOnAnotherDrive(t *testing.T) {
+	w := newWorld(t)
+	var lf mediafiles.LibraryFolder
+	if err := database.Get(context.Background(), w.s.Read(), "library_folders", 1, &lf); err != nil {
+		t.Fatal(err)
+	}
+	if err := importer.MarkFolder(context.Background(), w.s, lf); err != nil {
+		t.Fatal(err)
+	}
+	share := filepath.Join(t.TempDir(), "share")
+	if err := errors.Join(os.Rename(w.lib, share), os.Mkdir(w.lib, 0o755)); err != nil {
+		t.Fatal(err)
+	}
+	w.exec(t, "UPDATE library_folders SET health = 'no_hardlink'")
+	if c := w.run(t)["library_folder:1"]; c.State != Error || !strings.Contains(c.Message, "the drive used before") {
+		t.Fatalf("without its drive %+v", c)
+	}
+	w.exec(t, "UPDATE library_folders SET look_only = 1")
+	if c := w.run(t)["library_folder:1"]; c.State != OK {
+		t.Fatalf("look-only %+v", c)
+	}
+	w.exec(t, "UPDATE library_folders SET look_only = 0")
+	if err := errors.Join(os.Remove(w.lib), os.Rename(share, w.lib)); err != nil {
+		t.Fatal(err)
+	}
+	if c := w.run(t)["library_folder:1"]; c.State != OK {
+		t.Fatalf("with its drive back %+v", c)
 	}
 }
 

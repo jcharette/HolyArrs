@@ -120,7 +120,7 @@ func TestTimedFolderCheckDoesNotWrite(t *testing.T) {
 	if !modTime(t, dl).Equal(dlBefore) {
 		t.Error("timed run wrote in the Downloader folder (its folder time moved)")
 	}
-	if ents, _ := os.ReadDir(lib); len(ents) != 0 {
+	if ents, _ := os.ReadDir(lib); len(ents) != markerFiles(t, lib) {
 		t.Errorf("probe files left in the Library folder: %v", ents)
 	}
 }
@@ -222,7 +222,7 @@ func TestTimedFolderCheckProbesWhenItMust(t *testing.T) {
 		}
 		_, q := folderCheckQueue(t, s, "")
 		runFolderCheck(t, s, q, runNow)
-		if err := os.Remove(lib); err != nil {
+		if err := os.RemoveAll(lib); err != nil {
 			t.Fatal(err)
 		}
 		runFolderCheck(t, s, q, timedOnly)

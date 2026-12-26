@@ -50,9 +50,20 @@ A hardlink is a second name for the same file on the same disk. It is instant an
 |---|---|---|
 | **Instant, no extra space** | Downloads and this folder are on the same drive | Each import is instant and uses no extra space |
 | **Folder not found** or **Cannot write here** | The folder is gone or not writable | Stopped until you fix it |
+| **Not the usual drive** | The folder is empty or looks like another drive, or the drive is not mounted. See [When a drive is not mounted](#when-a-drive-is-not-mounted) | Wait until you fix it |
 | **Each import makes a full copy (uses extra space)** | Downloads sit on another drive or mount | Imports work, but each one copies the file: slower, and double the space until the Downloader deletes its copy |
 
 Under 100 MB free adds a low space note. Imports work until the disk fills.
+
+## When a drive is not mounted
+
+The folder of a drive or share that is not mounted is often still there, but empty. Files put in it would land on the disk under it and disappear once the drive is back.
+
+So HolyArrs puts a small hidden file, named `.holyarrs-folder-` and some letters, in each Library folder you add. Leave it there. When it is gone and the files HolyArrs knows are not there either, HolyArrs puts nothing in the folder: imports wait and go on by themselves once the drive is back, and a move stops with every file still in its old place. In Docker, restart the container after you mount the drive on the host: until then it still sees the empty folder. A folder that is empty although HolyArrs knows files in it waits in the same way.
+
+A folder you added before this was there gets the file once HolyArrs sees its own files in it, or sees that it is on a network share. HolyArrs looks every 6 hours and when it starts. An empty one on another drive is not protected until then. If no title uses it yet, you can remove it and add it again while the drive is mounted. Look-only folders never get one.
+
+**It is the right drive, or a new and empty one?** Open **Settings > Libraries > Folders** and select **Use this drive** on the folder. Then use **Check files against disk** on it to mark the files of the old drive as missing.
 
 ## Give a folder its own quality
 

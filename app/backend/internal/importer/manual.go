@@ -546,7 +546,7 @@ func (im *Importer) importOneByHand(ctx context.Context, db *sql.DB, ns mediafil
 		// there already, the same file or the same bytes, stays.
 		_, terr := os.Lstat(target)
 		started = time.Now()
-		res := place(mediafiles.PlanStep{SourceFile: src, TargetPath: target, Method: "hardlink"}, ops, time.Time{})
+		res := im.placeByHand(ctx, lf, held, mediafiles.PlanStep{SourceFile: src, TargetPath: target, Method: "hardlink"}, ops)
 		if res.Outcome != "placed" {
 			putBack()
 			r.Outcome, r.Error = res.Outcome, res.Error

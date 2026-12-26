@@ -493,7 +493,7 @@ func unreachable(dir string, known int) string {
 	if err != nil {
 		return "the folder is not there"
 	}
-	if len(ents) == 0 && known > 0 {
+	if known > 0 && !slices.ContainsFunc(ents, func(e os.DirEntry) bool { return !importer.IsMarker(e.Name()) }) {
 		return "the folder is empty"
 	}
 	return ""

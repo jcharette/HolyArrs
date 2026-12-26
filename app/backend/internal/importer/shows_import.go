@@ -138,6 +138,9 @@ func (im *Importer) importShow(ctx context.Context, d domain.Download, dr domain
 	}
 	if len(prior) == 1 && !dryRun {
 		restoreMoves(&prior[0])
+		if err := im.folderThere(ctx, lf, false, d.ID, by); err != nil {
+			return nil, err
+		}
 	}
 	sweepPlaces(ctx, db, placesOf(prior)) // what a run cut short left there, before any free space is counted
 	unpacked, cleanup, unpackWhy := unpackRars(ctx, d.ID, root, cands, rules, dryRun)
@@ -319,17 +322,13 @@ func (im *Importer) importShow(ctx context.Context, d domain.Download, dr domain
 	}
 
 	resumable := map[string]time.Time{}
-	recorded := []string{}
+	recorded := setAsideBefore(prior)
 	if len(prior) == 1 {
 		imp.Meta = prior[0].Meta
 		for _, r := range prior[0].Result {
 			if r.Outcome == "placing" || r.Outcome == "placed" {
 				resumable[r.SourceFile] = prior[0].CreatedAt
 			}
-			if r.HeldAside != "" {
-				recorded = append(recorded, r.HeldAside)
-			}
-			recorded = append(recorded, r.HeldAsideMore...)
 		}
 	}
 	for _, st := range plan {
@@ -345,6 +344,9 @@ func (im *Importer) importShow(ctx context.Context, d domain.Download, dr domain
 		before = prior[0].Result
 	}
 	moveProof(plan, imp.Result, before)
+	if len(imp.Result) > 0 {
+		imp.Result[0].HeldAsideMore = recorded // this try can be cut short too
+	}
 	imp.State = "placing"
 	var moved []int64
 	if err := im.Store.Write(ctx, func(tx *sql.Tx) error {
@@ -382,7 +384,7 @@ func (im *Importer) importShow(ctx context.Context, d domain.Download, dr domain
 				continue
 			}
 			if r := heldFrom(recorded, f.RelativePath); r != "" {
-				heldFirst[i] = r
+				heldFirst[i], imp.Result[i].HeldAside = r, r
 				continue
 			}
 			if _, err := os.Lstat(abs(f)); err != nil {
@@ -407,19 +409,17 @@ func (im *Importer) importShow(ctx context.Context, d domain.Download, dr domain
 			return imp, err
 		}
 	}
-	proof := imp.Result
-	imp.Result = execute(plan, trackCopy(d.ID, im.Ops), resumable)
-	keepProof(imp.Result, proof)
+	if err := im.placeFiles(ctx, lf, imp, plan, resumable); err != nil {
+		return imp, err
+	}
 	im.copyRefused(ctx, imp, unpacked, firstSlot, ti.ID, d.ID, by)
 	im.placeSideFiles(ctx, imp.FromPath, plan, imp.Result, true, sideReady(root, d, early))
 	im.lateSideFiles(ctx, d, imp.ID)
 	for i, to := range heldFirst {
 		imp.Result[i].HeldAside = to
 	}
-	if crashAt != nil {
-		if err := crashAt("placed"); err != nil {
-			return imp, err
-		}
+	if err := im.stillThere(ctx, lf, imp, by); err != nil {
+		return imp, err
 	}
 	placedSlot := placedSlots(plan, imp.Result)
 	wholePlaced := func(f mediafiles.File) bool { return allIn(f.SlotIDs, placedSlot) }

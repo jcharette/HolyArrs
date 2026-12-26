@@ -11,6 +11,7 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
@@ -43,6 +44,11 @@ func (e *PathFileError) Error() string {
 func ChangeFolderPath(ctx context.Context, s *database.Store, id int64, newPath string, downloadPaths []string, by domain.Actor) (mediafiles.LibraryFolder, error) {
 	var lf mediafiles.LibraryFolder
 	if err := database.Get(ctx, s.Read(), "library_folders", id, &lf); err != nil {
+		return lf, err
+	}
+	oldPath := lf.Path
+	oldMarker, err := mediafiles.FolderMarker(ctx, s.Read(), id)
+	if err != nil {
 		return lf, err
 	}
 	if newPath == "" || !filepath.IsAbs(newPath) {
@@ -89,6 +95,11 @@ func ChangeFolderPath(ctx context.Context, s *database.Store, id int64, newPath 
 	})
 	if err != nil {
 		return lf, err
+	}
+	// A person chose this path, so the drive there now is the right one.
+	if !lf.LookOnly {
+		markDrive(ctx, s, lf, importer.MarkFolder)
+		importer.DropMarker(oldPath, oldMarker)
 	}
 	lf, _, err = RecheckFolder(ctx, s, id, downloadPaths, by, false)
 	return lf, err

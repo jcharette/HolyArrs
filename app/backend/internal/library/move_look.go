@@ -142,9 +142,10 @@ func titleThere(dir string) error {
 // afterCutOff holds a move back when another one was cut off while it put files
 // into the same Library folder. The drive may be away, and in a new folder the
 // Library knows no file yet that would tell. That move goes first. When it has
-// given up, nothing goes into the folder while it is empty; after a week it may
-// have been emptied on purpose.
-func (s *Service) afterCutOff(ctx context.Context, r *jobs.Run, root string) error {
+// given up, nothing goes into the folder while it is empty, unless a person said
+// this drive is right; after a week it may have been emptied on purpose.
+func (s *Service) afterCutOff(ctx context.Context, r *jobs.Run, lf mediafiles.LibraryFolder) error {
+	root := lf.Path
 	waits, gaveUp, err := jobs.ResultHeld(ctx, s.Store.Read(), KindMoveTitle, "$.notes.to", root, time.Now().AddDate(0, 0, -7))
 	switch {
 	case err != nil:
@@ -152,6 +153,9 @@ func (s *Service) afterCutOff(ctx context.Context, r *jobs.Run, root string) err
 	case waits:
 		return r.Later(fmt.Errorf("another move into %s was cut off and goes on first", root))
 	case gaveUp && driveThere(root) != nil:
+		if chosen, err := importer.ChosenDrive(ctx, s.Store.Read(), lf); err != nil || chosen {
+			return err
+		}
 		return jobError{code: "folder_unusable", final: true,
 			msg: fmt.Sprintf("nothing is in %s, although a move put files there; mount its drive, or if it is mounted make any folder in it, then move again", root)}
 	}

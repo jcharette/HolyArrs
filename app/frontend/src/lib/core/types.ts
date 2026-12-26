@@ -419,6 +419,8 @@ export interface LibraryFolder {
 	// new_title_audio: audio languages the main copy of each new movie or show here needs.
 	new_title_audio?: string[];
 	look_only?: boolean;
+	/** The drive at the path does not look like the one used before; an edit with this_drive says it is right. */
+	other_drive?: boolean;
 	/** Movies sit as files right in this folder, no folder each. */
 	flat?: boolean;
 	/** What a plugin changes in each new file after import (held back). */
