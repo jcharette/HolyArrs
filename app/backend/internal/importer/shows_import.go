@@ -506,7 +506,7 @@ func (im *Importer) importShow(ctx context.Context, d domain.Download, dr domain
 			ss.reason = episodeNotPlacedWhy(root, plan[ss.step], imp.Result[ss.step])
 		case matched:
 			ss.outcome, ss.reason = "missing", "the download did not hold "+refLabel(ss.it)
-			if why, ok := slotRefusedWhy(root, refLabel(ss.it), plan, ss.sl.ID); ok {
+			if why, ok := slotWaitsWhy(root, ss.it, plan, ss.sl); ok {
 				ss.outcome, ss.reason = "stuck", why
 			}
 		default:

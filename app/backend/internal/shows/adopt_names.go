@@ -59,7 +59,7 @@ func (x *episodeIndex) agree(f nameForm, i int) bool {
 	if !f.Agrees(x.names[i]) {
 		return x.close(f, i)
 	}
-	return !f.Cut || !x.startsAnother(f, i)
+	return !x.cutFromOther(f, i)
 }
 
 // startsAnother says the name f, cut short, starts the name of an episode
@@ -72,6 +72,10 @@ func (x *episodeIndex) startsAnother(f nameForm, i int) bool {
 	}
 	return false
 }
+
+// cutFromOther says the name f was cut short and may be another episode's
+// than i's.
+func (x *episodeIndex) cutFromOther(f nameForm, i int) bool { return f.Cut && x.startsAnother(f, i) }
 
 // close says a name read from a file is close to episode i's name, though
 // not the same: two sources may spell one name a little apart ("The

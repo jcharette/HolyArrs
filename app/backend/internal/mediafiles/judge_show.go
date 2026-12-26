@@ -1,7 +1,9 @@
 package mediafiles
 
 import (
+	"cmp"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -128,7 +130,7 @@ func MatchEpisodes(p releasename.Result, order string, eps []EpisodeRef) ([]Epis
 		}
 		return out, ""
 	case releasename.KindDaily:
-		return onAirDay(sh, eps)
+		return onAirDay(p, eps)
 	case releasename.KindAbsolute:
 		var missing []string
 		for _, n := range sh.Absolute {
@@ -190,9 +192,11 @@ func EpisodesOn(day string, eps []EpisodeRef) []EpisodeRef {
 }
 
 // onAirDay is the one episode a daily Release holds. When several aired that
-// day, its episode name picks; without one a special gives way to the day's
-// only regular episode, and otherwise the day alone cannot tell them apart.
-func onAirDay(sh *releasename.ShowNumbers, eps []EpisodeRef) ([]EpisodeRef, string) {
+// day, its episode name or part number picks; without either, a
+// special gives way to the day's only regular episode, and otherwise the day
+// alone cannot tell them apart.
+func onAirDay(p releasename.Result, eps []EpisodeRef) ([]EpisodeRef, string) {
+	sh := p.Show
 	day := EpisodesOn(sh.AirDate, eps)
 	if len(day) == 0 {
 		return nil, "no episode aired on " + sh.AirDate
@@ -200,19 +204,99 @@ func onAirDay(sh *releasename.ShowNumbers, eps []EpisodeRef) ([]EpisodeRef, stri
 	if len(day) == 1 {
 		return day, ""
 	}
-	if e, ok := byName(sh.Name, nil, day); ok {
+	if e, ok := namedOnDay(p, day); ok {
 		return []EpisodeRef{e}, ""
 	}
-	var regular []EpisodeRef
-	for _, e := range day {
-		if e.Season > 0 {
-			regular = append(regular, e)
-		}
-	}
-	if len(regular) == 1 {
+	if regular := regularOf(day); len(regular) == 1 && partsIn(p.Original) == partsIn(p.Title.Value) {
 		return regular, ""
 	}
 	return nil, fmt.Sprintf("%d episodes aired on %s; pick the episode by hand", len(day), sh.AirDate)
+}
+
+// namedOnDay is the episode of a day that the words after a daily name's
+// date tell: by its episode name, the very same one first ("Reunion Part 2"
+// is not "Reunion"), or by "Part 2" and no other word. That is the episode
+// whose own name says part 2 (a story may begin on an earlier day), or, when
+// no name that day has a part number, the day's second regular episode.
+func namedOnDay(p releasename.Result, day []EpisodeRef) (EpisodeRef, bool) {
+	name := p.Show.Name
+	if partsIn(p.Original) > partsIn(p.Title.Value)+partsIn(name) {
+		return EpisodeRef{}, false // "Reunion.Extended.Part.2": the name ends before its part
+	}
+	form := releasename.FormOf(name)
+	if same := slices.DeleteFunc(slices.Clone(day), func(e EpisodeRef) bool { return !form.Same(sourceForm(e.Name)) }); len(same) == 1 {
+		return same[0], true
+	}
+	if e, ok := byName(name, nil, day); ok {
+		return e, PartFits(form.Part, e.ItemID, day)
+	}
+	if form.Part == 0 || form.Base != "" {
+		return EpisodeRef{}, false
+	}
+	regular := regularOf(day)
+	if parts := slices.DeleteFunc(slices.Clone(regular), func(e EpisodeRef) bool { return sourceForm(e.Name).Part == 0 }); len(parts) > 0 {
+		parts = slices.DeleteFunc(parts, func(e EpisodeRef) bool { return sourceForm(e.Name).Part != form.Part })
+		if len(parts) != 1 {
+			return EpisodeRef{}, false
+		}
+		return parts[0], true
+	}
+	if form.Part > len(regular) {
+		return EpisodeRef{}, false
+	}
+	return regular[form.Part-1], true
+}
+
+// PartFits says a name with a part number may be the episode id of a day,
+// whose own name gives none: "Reunion Part 2" is "Reunion", unless a later
+// regular episode that day has no name yet and may be that part (for part 1,
+// an earlier one).
+func PartFits(part int, id int64, day []EpisodeRef) bool {
+	regular := regularOf(day)
+	at := slices.IndexFunc(regular, func(e EpisodeRef) bool { return e.ItemID == id })
+	if part == 0 || at < 0 || sourceForm(regular[at].Name).Part > 0 {
+		return true
+	}
+	beside := regular[at+1:]
+	if part == 1 {
+		beside = regular[:at]
+	}
+	return !slices.ContainsFunc(beside, func(e EpisodeRef) bool { return sourceForm(e.Name).Plain == "" })
+}
+
+var (
+	reParts    = regexp.MustCompile(`(?i)\b(?:part|pt)[ ._]*(?:\d{1,2}|[ivx]{1,5}|one|two|three|four|five|six|seven|eight|nine|ten)\b`)
+	reChannels = regexp.MustCompile(`\b\d[ .][01]\b`) // "PT.5.1" is a language and its sound
+)
+
+// partsIn counts the part numbers in a name ("Part.2", "Pt 1").
+func partsIn(name string) int {
+	return len(reParts.FindAllString(reChannels.ReplaceAllString(strings.ReplaceAll(name, "_", " "), ""), -1))
+}
+
+// regularOf is the episodes that are no specials, in season and episode order.
+func regularOf(eps []EpisodeRef) []EpisodeRef {
+	var out []EpisodeRef
+	for _, e := range eps {
+		if e.Season > 0 {
+			out = append(out, e)
+		}
+	}
+	slices.SortStableFunc(out, func(a, b EpisodeRef) int {
+		return cmp.Or(cmp.Compare(a.Season, b.Season), cmp.Compare(a.Episode, b.Episode))
+	})
+	return out
+}
+
+// NamesOneOfDay says a daily name tells which episode it is of a day that
+// has several.
+func NamesOneOfDay(p releasename.Result, eps []EpisodeRef) bool {
+	if p.Show == nil || p.Kind.Value != releasename.KindDaily {
+		return false
+	}
+	day := EpisodesOn(p.Show.AirDate, eps)
+	_, ok := namedOnDay(p, day)
+	return ok && len(day) > 1
 }
 
 // byName is the episode a single-episode Release's name names when its

@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
@@ -167,6 +168,25 @@ func slotRefusedWhy(root, label string, plan []mediafiles.PlanStep, slotID int64
 		}
 	}
 	return why, ok
+}
+
+// slotWaitsWhy is slotRefusedWhy for a whole download, and also the reason of
+// a file named by the Slot's air day when several episodes aired then: it may
+// be this one, so a person picks and the episode is not searched again. An
+// episode that has a file keeps it and goes on looking for a better one.
+func slotWaitsWhy(root string, it mediafiles.Item, plan []mediafiles.PlanStep, sl mediafiles.Slot) (string, bool) {
+	if why, ok := slotRefusedWhy(root, refLabel(it), plan, sl.ID); ok || it.AirDay == nil || sl.FileID != nil {
+		return why, ok
+	}
+	for _, st := range plan {
+		if !st.Unmatched {
+			continue
+		}
+		if p := releasename.Parse(filepath.Base(st.SourceFile), releasename.Hints{Show: true}); p.Show != nil && p.Show.AirDate == *it.AirDay {
+			return episodeRefusedWhy(root, refLabel(it), st.Why), true
+		}
+	}
+	return "", false
 }
 
 // episodeRefusedWhy is the reason of an episode or track file the plan

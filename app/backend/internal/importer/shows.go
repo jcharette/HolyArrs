@@ -186,7 +186,8 @@ func labels(eps []Episode) string {
 }
 
 // grabbed gives the episodes this download was grabbed for when the file
-// carries the same episode numbers as the grabbed release: search matched
+// carries the same episode numbers as the grabbed release, or the air day of
+// the episodes that release was picked for (numberedDay): search matched
 // that release to them, so the file holds them too, whatever numbers its
 // name uses. A release may hold more episodes than were picked (a double
 // release picked for one); it gives nothing when more were picked than it holds.
@@ -196,23 +197,54 @@ func (t ShowTarget) grabbed(p releasename.Result, refs []mediafiles.EpisodeRef) 
 	}
 	same := func(rel releasename.Result) bool {
 		return rel.Show != nil && rel.Kind.Value == p.Kind.Value && !mediafiles.IsPack(rel) && slices.Equal(rel.Show.Seasons, p.Show.Seasons) &&
-			slices.Equal(rel.Show.Episodes, p.Show.Episodes) && slices.Equal(rel.Show.Absolute, p.Show.Absolute) && rel.Show.AirDate == p.Show.AirDate
+			slices.Equal(rel.Show.Episodes, p.Show.Episodes) && slices.Equal(rel.Show.Absolute, p.Show.Absolute) && rel.Show.AirDate == p.Show.AirDate &&
+			// A file that names another episode of that day is not the picked one.
+			(releasename.PlainTitle(rel.Show.Name) == releasename.PlainTitle(p.Show.Name) || !mediafiles.NamesOneOfDay(p, refs))
 	}
 	// The file may leave the season's name out ("Show - 05"), so the release's
 	// numbers count as they stand too.
-	if !same(releasename.Parse(t.ReleaseName, releasename.Hints{Show: true})) && !same(t.parse(t.ReleaseName, 0, refs)) {
-		return nil
-	}
+	rel := releasename.Parse(t.ReleaseName, releasename.Hints{Show: true})
+	differs := !same(rel) && !same(t.parse(t.ReleaseName, 0, refs))
 	var want []Episode
 	for _, e := range t.Episodes {
 		if e.Wanted {
 			want = append(want, e)
 		}
 	}
+	if differs {
+		if !t.numberedDay(rel, p, want, refs) {
+			return nil
+		}
+		return want
+	}
 	if len(want) == 0 || len(want) > max(len(p.Show.Episodes), len(p.Show.Absolute), 1) {
 		return nil
 	}
 	return want
+}
+
+// numberedDay says the download's one video, named by its air day alone, is
+// the wanted episodes: they all aired that day, and the release holds that
+// many ("S02E02", a running number). A file that names another episode of
+// that day is not.
+func (t ShowTarget) numberedDay(rel, p releasename.Result, want []Episode, refs []mediafiles.EpisodeRef) bool {
+	holds := 1
+	if rel.Show != nil {
+		holds = max(1, len(rel.Show.Episodes), len(rel.Show.Absolute))
+	}
+	return t.oneVideo && p.Kind.Value == releasename.KindDaily && !mediafiles.IsPack(rel) &&
+		len(want) > 0 && len(want) <= holds && !mediafiles.NamesOneOfDay(p, refs) &&
+		!slices.ContainsFunc(want, func(e Episode) bool { return e.Ref.AirDay != p.Show.AirDate })
+}
+
+// othersDay says a file named by its air day is of a day whose episodes this
+// download was not grabbed for: whichever it holds, nobody has to place it.
+func (t ShowTarget) othersDay(p releasename.Result, refs []mediafiles.EpisodeRef, byItem map[int64]Episode) bool {
+	if p.Kind.Value != releasename.KindDaily {
+		return false
+	}
+	day := mediafiles.EpisodesOn(p.Show.AirDate, refs)
+	return len(day) > 0 && !slices.ContainsFunc(day, func(r mediafiles.EpisodeRef) bool { return byItem[r.ItemID].Wanted || byItem[r.ItemID].asked })
 }
 
 // parse reads a file or release name of the download, seasons named by their
@@ -346,7 +378,7 @@ func PlanEpisodes(cands []Candidate, t ShowTarget) []mediafiles.PlanStep {
 				}
 			}
 			if len(found) == 0 && grabbedAs == "" {
-				s.Method, s.Why, s.Unmatched = "skip", []string{why + "; left alone"}, true
+				s.Method, s.Why, s.Unmatched = "skip", []string{why + "; left alone"}, !t.othersDay(p, refs, byItem)
 				break
 			}
 			if len(want) == 0 {
