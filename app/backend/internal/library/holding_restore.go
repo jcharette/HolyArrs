@@ -465,7 +465,9 @@ func (s *Service) restoreFile(ctx context.Context, h *heldRow, how string, by do
 			}
 		}
 		if h.TitleDeleted {
-			if _, err := tx.Exec("UPDATE titles SET state = 'active', updated_at = ?, updated_by = ? WHERE id = ? AND state = 'removed'", ts, who, h.TitleID); err != nil {
+			// Reset created_at so clean-up rules treat the restored title as
+			// freshly added instead of picking it again on the next run (#3010).
+			if _, err := tx.Exec("UPDATE titles SET state = 'active', created_at = ?, updated_at = ?, updated_by = ? WHERE id = ? AND state = 'removed'", ts, ts, who, h.TitleID); err != nil {
 				return err
 			}
 			// Its other Slots have no file yet: wanted, as after a part delete.
