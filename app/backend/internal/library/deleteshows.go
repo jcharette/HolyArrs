@@ -352,6 +352,9 @@ func (s *Service) RemoveEpisodes(ctx context.Context, titleID int64, sc RemoveSc
 	if p.Skipped {
 		return p, ErrProtectedCopy
 	}
+	if p.otherFolder(c) {
+		return p, ErrOtherFolder
+	}
 	if err := s.holdFiles(ctx, &p, t.ID, by); err != nil {
 		return p, err
 	}

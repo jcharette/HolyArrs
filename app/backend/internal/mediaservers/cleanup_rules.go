@@ -457,7 +457,7 @@ func (c *Cleanup) removeDue(ctx context.Context, by domain.Actor, marks map[int6
 		if ctx.Err() != nil {
 			return
 		}
-		_, err := c.Remove(ctx, m.TitleID, library.RemoveChoice{DeleteFiles: true, NeverAdd: rules[m.RuleID].NeverAdd}, true, by)
+		_, err := c.Remove(ctx, m.TitleID, library.RemoveChoice{DeleteFiles: true, NeverAdd: rules[m.RuleID].NeverAdd, OnlyFolder: rules[m.RuleID].LibraryFolderID}, true, by)
 		if err != nil {
 			log.Printf("clean-up rules: title %d: %v", m.TitleID, err)
 			continue
@@ -620,8 +620,8 @@ func evaluate(r CleanupRule, s *cleanupSnap, now time.Time) []CleanupMatch {
 			continue
 		}
 		skip := skipWhy(t, s, now)
-		if skip == "" && r.LibraryFolderID != nil && slices.ContainsFunc(t.Folders, func(f int64) bool { return f != *r.LibraryFolderID }) {
-			skip = "other_folder" // deleting the title would take its copy in another folder too (#3008)
+		if (skip == "" || skip == "added_today") && r.LibraryFolderID != nil && slices.ContainsFunc(t.Folders, func(f int64) bool { return f != *r.LibraryFolderID }) {
+			skip = "other_folder" // deleting the title would take its copy in another folder too
 		}
 		out = append(out, CleanupMatch{TitleID: t.ID, Kind: t.Kind, Name: t.Name, Year: t.Year, Bytes: t.Bytes, Why: why, Skip: skip})
 	}
