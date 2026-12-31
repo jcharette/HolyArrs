@@ -162,7 +162,10 @@
 					<li class="ph" aria-hidden="true" style="--n: {d.groups.length}; --half: {Math.ceil(d.groups.length / 2)}"></li>
 				{/if}
 			</ul>
-			{#if !io || drawn.has(d.day)}<CalPluginEvents events={standaloneFor(d.day, d.groups)} />{/if}
+			{#if !io || drawn.has(d.day)}
+				{@const extra = standaloneFor(d.day, d.groups)}
+				{#if extra.length}<div class="cal-pe"><CalPluginEvents events={extra} /></div>{/if}
+			{/if}
 		</section>
 	{/each}
 	{#if ahead}<p class="none" data-testid="cal-nothing-ahead"><i aria-hidden="true"></i>{ahead}</p>{/if}
@@ -224,6 +227,7 @@
 	.lay1 .mh { display: flex; align-items: center; gap: 14px; margin: 4px 0 -6px; font: var(--t-title2); color: var(--text); }
 	.lay1 .mh::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 	.lay1 .day { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 14px; align-items: start; }
+	.lay1 .cal-pe { grid-column: 2; margin-top: 8px; min-width: 0; }
 	.lay1 .dh { position: static; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; height: auto; padding: 10px 0 0 4px; background: none; }
 	.lay1 .dh .dow { min-width: 0; font-size: 11px; line-height: 1; letter-spacing: 0.06em; text-transform: uppercase; }
 	.lay1 .dh b { font: var(--t-title2); line-height: 1.15; }

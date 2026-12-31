@@ -106,6 +106,7 @@ const (
 type CalendarEvent struct {
 	Date    string `json:"date"`
 	Time    string `json:"time,omitempty"`
+	At      string `json:"at,omitempty"`
 	Title   string `json:"title"`
 	Sub     string `json:"sub,omitempty"`
 	Badge   string `json:"badge,omitempty"`
@@ -128,6 +129,14 @@ func CheckCalendarEvents(b []byte, hostOK func(host string) bool) ([]CalendarEve
 		}
 		if _, err := time.Parse("2006-01-02", e.Date); err != nil {
 			return nil, fmt.Errorf("event %d: date must be YYYY-MM-DD", i+1)
+		}
+		if e.At != "" {
+			if len(e.At) > 40 {
+				return nil, fmt.Errorf("event %d: at must be RFC3339", i+1)
+			}
+			if _, err := time.Parse(time.RFC3339, e.At); err != nil {
+				return nil, fmt.Errorf("event %d: at must be RFC3339", i+1)
+			}
 		}
 		if err := plainText(e.Title, true); err != nil {
 			return nil, fmt.Errorf("event %d: title: %w", i+1, err)

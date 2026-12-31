@@ -503,9 +503,15 @@ func (h *Handlers) calendarEvents(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				return
 			}
+			fromBuf := from.AddDate(0, 0, -1).Format("2006-01-02")
+			toBuf := to.AddDate(0, 0, 1).Format("2006-01-02")
 			kept := make([]PluginCalendarEvent, 0, len(es))
 			for _, e := range es {
-				if e.Date >= fromStr && e.Date < toStr {
+				if e.At != "" {
+					if e.Date >= fromBuf && e.Date <= toBuf {
+						kept = append(kept, PluginCalendarEvent{Plugin: plug, CalendarEvent: e})
+					}
+				} else if e.Date >= fromStr && e.Date < toStr {
 					kept = append(kept, PluginCalendarEvent{Plugin: plug, CalendarEvent: e})
 				}
 			}

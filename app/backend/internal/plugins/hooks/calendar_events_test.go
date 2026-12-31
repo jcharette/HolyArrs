@@ -39,7 +39,7 @@ func TestCalendarEvents(t *testing.T) {
 			}
 			called.Add(1)
 			events := `[
-				{"date":"2026-12-31","time":"7:00 PM","title":"Bruins at Sabres","sub":"NESN","badge":"REC · Ch 6086","link":"http://dvr.example/dvr"},
+				{"date":"2026-12-31","time":"7:00 PM","at":"2026-12-31T19:00:00Z","title":"Bruins at Sabres","sub":"NESN","badge":"REC · Ch 6086","link":"http://dvr.example/dvr"},
 				{"date":"2027-01-05","title":"Out of range","badge":"REC"}
 			]`
 			ans, _ := json.Marshal(map[string]any{"job": j.ID, "data": json.RawMessage(events)})

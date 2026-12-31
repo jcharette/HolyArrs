@@ -84,7 +84,12 @@
 	const base = $derived(pool.filter((e) => entryDay(e) >= firstDay && entryDay(e) < lastDay && shows(e, which)));
 	const shown = $derived(base.filter(filterOk));
 	const pluginEvents = $derived.by(() => {
-		const inRange = pluginEventsRaw.filter((e) => e.date >= firstDay && e.date < lastDay);
+		const norm = pluginEventsRaw.map((e) => {
+			if (!e.at) return e;
+			const d = new Date(e.at);
+			return Number.isNaN(d.getTime()) ? e : { ...e, date: ymd(d) };
+		});
+		const inRange = norm.filter((e) => e.date >= firstDay && e.date < lastDay);
 		if (!personal) return inRange;
 		const ids = new Set(shown.map((x) => x.title_id));
 		return inRange.filter((e) => e.title_id && ids.has(e.title_id));

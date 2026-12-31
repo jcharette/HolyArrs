@@ -142,6 +142,7 @@ export interface PluginCalendarEvent {
 	plugin: string;
 	date: string;
 	time?: string;
+	at?: string;
 	title: string;
 	sub?: string;
 	badge?: string;
