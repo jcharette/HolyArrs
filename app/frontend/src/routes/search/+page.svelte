@@ -142,6 +142,7 @@
 	const lists = $derived(order.map((t) => wider[t] ?? []));
 	const top = $derived(rankTop(lists.filter((_, i) => order[i] !== 'people'), searched, 6));
 	const total = $derived(lists.reduce((n, g) => n + g.length, 0) + libCards.length);
+	const pluginTotal = $derived(onlyLib ? 0 : pluginCards.reduce((n, c) => n + c.rows.length, 0));
 	const pending = $derived(order.some((t) => groups[t] === null));
 
 	const ownAddresses = new Set<string>();
@@ -486,13 +487,14 @@
 
 	{#if searchField.term.trim()}
 		<div class="results-head" data-testid="search-results-head">
-			<p class="muted count" style:visibility={waiting || !searched ? 'hidden' : null}>{t(total === 1 ? 'discover.search.resultCount.one' : 'discover.search.resultCount.other', { n: total })}</p>
+			<p class="muted count" style:visibility={waiting || !searched ? 'hidden' : null}>{t(total + pluginTotal === 1 ? 'discover.search.resultCount.one' : 'discover.search.resultCount.other', { n: total + pluginTotal })}</p>
 			<SegmentedControl size="sm" fit options={whereOptions} value={onlyLib ? 'library' : 'everywhere'} label={t('discover.search.showResultsFrom')} testid="search-only-library" onchange={(v) => setOnlyLib(v === 'library')} />
 		</div>
 	{/if}
 
 	<div class="results" class:holding aria-live="polite" aria-busy={busy}>
 		{#if waiting}<p class="sr-only">{t('discover.search.searchingFor', { v: searchField.term.trim() })}</p>{/if}
+		{#if searchField.term.trim() && !onlyLib && pluginCards.length}<PluginCards cards={pluginCards} testid="search-plugin-sections" />{/if}
 		{#if plainShown && plainAns}
 			<section class="plain" aria-labelledby="plain-h" data-testid="search-plain">
 				<h2 id="plain-h" class="h2">{searchField.term.trim() ? t('discover.search.matchesForYourDescription') : t('discover.search.matchesForYourFilters')}</h2>
@@ -721,7 +723,6 @@
 				</ul>
 			{/if}
 		{/if}
-		{#if searchField.term.trim() && !onlyLib && pluginCards.length && (total > 0 || (searched && !plainShown))}<PluginCards cards={pluginCards} testid="search-plugin-sections" />{/if}
 	</div>
 </section>
 {#if revealing}<MosaicReveal ondone={() => (revealing = false)} />{/if}
@@ -744,6 +745,8 @@
 	.results-head .count { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.results-head :global(.ui-seg) { flex: none; }
 	.results { display: flex; flex-direction: column; gap: 32px; min-width: 0; transition: opacity var(--dur-fast) var(--ease-out); } .results.holding { opacity: 0.6; }
+	.results :global([data-testid='search-plugin-sections']) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+	.results :global([data-testid='search-plugin-sections'] ul) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px 18px; }
 	.h2 { margin: 0; font: var(--t-title3); }
 	.sec { margin: 0; font: var(--t-title2); letter-spacing: var(--t-title2-track); }
 	.h1 { margin: 0; font: var(--t-title1); letter-spacing: -0.02em; }
