@@ -9,7 +9,9 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/startup"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
@@ -96,6 +98,8 @@ func (h *Handlers) Routes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/v1/plugin-hooks/events", h.next(Events))
 	m.HandleFunc("GET /api/v1/plugin-hooks/sections", h.next(Sections))
 	m.HandleFunc("POST /api/v1/plugin-hooks/sections", h.answer(Sections))
+	m.HandleFunc("GET /api/v1/plugin-hooks/search", h.next(Search))
+	m.HandleFunc("POST /api/v1/plugin-hooks/search", h.answer(Search))
 	m.HandleFunc("GET /api/v1/plugin-hooks/pages", h.next(Pages))
 	m.HandleFunc("POST /api/v1/plugin-hooks/pages", h.answer(Pages))
 	m.HandleFunc("PUT /api/v1/plugin-hooks/pages", h.declarePages)
@@ -127,6 +131,7 @@ func (h *Handlers) Routes(m *http.ServeMux) {
 	// App side.
 	m.HandleFunc("GET /api/v1/plugin-widgets", h.widgets)
 	m.HandleFunc("GET /api/v1/titles/{id}/plugin-sections", h.sections)
+	m.HandleFunc("GET /api/v1/search/plugin-sections", h.searchSections)
 	m.HandleFunc("GET /api/v1/plugin-pages", h.pages)
 	m.HandleFunc("POST /api/v1/plugin-pages/{plugin}/{page}/open", h.openPage)
 	m.HandleFunc("POST /api/v1/plugin-pages/{plugin}/call", h.bridge)
@@ -434,6 +439,61 @@ func (h *Handlers) sections(w http.ResponseWriter, r *http.Request) {
 		}
 		if c, err := CheckCardHost(raw, func(host string) bool { return h.HostOK != nil && h.HostOK(p, host) }); err == nil {
 			out = append(out, Widget{Plugin: p, Card: c})
+		}
+	}
+	webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"sections": out})
+}
+
+// searchSections asks every search plugin about a query concurrently, briefly;
+// a slow or failing plugin is left out. Age-limited accounts never receive
+// unfiltered plugin search results.
+func (h *Handlers) searchSections(w http.ResponseWriter, r *http.Request) {
+	if who, ok := webserver.From(r.Context()); ok && who.MaxRating != "" {
+		webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"sections": []Widget{}})
+		return
+	}
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	if q == "" {
+		webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"sections": []Widget{}})
+		return
+	}
+	if utf8.RuneCountInString(q) > textMax {
+		webserver.Fail(w, http.StatusBadRequest, "query is too long")
+		return
+	}
+	scope := r.URL.Query().Get("scope")
+	switch scope {
+	case "all", "movie", "show", "music", "people":
+	default:
+		scope = "all"
+	}
+	providers := h.Reg.Broker.Providers(Search)
+	if len(providers) == 0 {
+		webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"sections": []Widget{}})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+	results := make([]*Widget, len(providers))
+	var wg sync.WaitGroup
+	for i, p := range providers {
+		wg.Add(1)
+		go func(idx int, plug string) {
+			defer wg.Done()
+			raw, err := h.Reg.Broker.Call(ctx, plug, Search, "search", map[string]string{"query": q, "scope": scope}, 2*time.Second)
+			if err != nil || len(raw) == 0 || string(raw) == "null" {
+				return
+			}
+			if c, err := CheckCardHost(raw, func(host string) bool { return h.HostOK != nil && h.HostOK(plug, host) }); err == nil {
+				results[idx] = &Widget{Plugin: plug, Card: c}
+			}
+		}(i, p)
+	}
+	wg.Wait()
+	out := make([]Widget, 0, len(results))
+	for _, w := range results {
+		if w != nil {
+			out = append(out, *w)
 		}
 	}
 	webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"sections": out})

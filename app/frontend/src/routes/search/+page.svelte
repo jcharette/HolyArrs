@@ -24,6 +24,8 @@
 	import { Orbit, SkRail, SkGrid } from '#lib/ui/sk/index.ts';
 	import type { PersonSummary } from '#lib/ui/people.ts';
 	import IconButton from '#lib/ui/IconButton.svelte';
+	import PluginCards from '#lib/ui/PluginCards.svelte';
+	import { searchSections, type PluginCard } from '#lib/ui/plugin-cards.ts';
 	import { discoverCard, followsByTmdb, ownedMark, type ExploreCard, type ProviderItem } from '#lib/ui/title-cards.ts';
 	import { audienceOf } from '#lib/ui/title-status.ts';
 	import { extrasIdOf } from '#lib/ui/library-art.ts';
@@ -55,6 +57,7 @@
 	let noTMDB = $state(false);
 	let searched = $state('');
 	let groups = $state<Record<Card['type'], Card[] | null>>({ show: null, movie: null, music: null, people: null });
+	let pluginCards = $state<PluginCard[]>([]);
 	/** What was on screen when the current search started: kept up until the new answers arrive. */
 	let stale = $state.raw<{ groups: Record<Card['type'], Card[] | null>; lib: LibraryAnswer | null } | null>(null);
 	const browse = createSearchBrowse({ get scope() { return scope; }, get cols() { return cols; } });
@@ -188,10 +191,13 @@
 			lib = null;
 			stale = null;
 			searched = '';
+			pluginCards = [];
 			busy = false;
 			return;
 		}
 		if (e) recents.remember(q);
+		pluginCards = [];
+		void searchSections(q, scope, reaskSignal).then((cs) => { if (isLatest()) pluginCards = cs; });
 		stale = total > 0 ? { groups: shownGroups, lib: shownLib } : null;
 		busy = true;
 		const holdMusic = !full && live.on !== false;
@@ -255,11 +261,12 @@
 	kept = null;
 	let restored = !!kept0;
 	function keep() {
-		return $state.snapshot({ groups, lib, searched, tiles: browse.tiles, tilesFor: browse.tilesFor, sections: browse.sections, sectionTiles: browse.sectionTiles, sectionRows: browse.sectionRows, plainTiles: browse.plainTiles, plainFor: browse.plainFor, musicGenres: browse.musicGenres, musicSections: browse.musicSections, shelves: browse.shelves, shelfPeople: browse.shelfPeople, shelfRows: browse.shelfRows, peopleAll: browse.peopleAll, peoplePage: browse.peoplePage, peopleEnd: browse.peopleEnd, peopleFilter: browse.peopleFilter, catItems: browse.catItems, catFor: browse.catFor, catName: browse.catName, moodItems: browse.moodItems, moodFor: browse.moodFor, moodGenre: browse.moodGenre, mgenreCards: browse.mgenreCards, mgenreFor: browse.mgenreFor });
+		return $state.snapshot({ groups, pluginCards, lib, searched, tiles: browse.tiles, tilesFor: browse.tilesFor, sections: browse.sections, sectionTiles: browse.sectionTiles, sectionRows: browse.sectionRows, plainTiles: browse.plainTiles, plainFor: browse.plainFor, musicGenres: browse.musicGenres, musicSections: browse.musicSections, shelves: browse.shelves, shelfPeople: browse.shelfPeople, shelfRows: browse.shelfRows, peopleAll: browse.peopleAll, peoplePage: browse.peoplePage, peopleEnd: browse.peopleEnd, peopleFilter: browse.peopleFilter, catItems: browse.catItems, catFor: browse.catFor, catName: browse.catName, moodItems: browse.moodItems, moodFor: browse.moodFor, moodGenre: browse.moodGenre, mgenreCards: browse.mgenreCards, mgenreFor: browse.mgenreFor });
 	}
 	if (kept0) {
 		const k = kept0;
 		groups = k.groups;
+		pluginCards = k.pluginCards ?? [];
 		lib = k.lib;
 		searched = k.searched;
 		browse.tiles = k.tiles;
@@ -677,7 +684,7 @@
 			<p class="notice bad" role="alert">{plainReason(error).text}</p>
 		{:else if total === 0 && (pending || busy)}
 			{@render resultsSkeleton()}
-		{:else if total === 0 && searched && !plainShown}
+		{:else if total === 0 && searched && !plainShown && (onlyLib || !pluginCards.length)}
 			<div class="empty" data-testid="search-empty">
 				<h2 class="h2">{t('discover.search.nothingFoundFor', { searched })}</h2>
 				<ul class="tips">
@@ -714,6 +721,7 @@
 				</ul>
 			{/if}
 		{/if}
+		{#if searchField.term.trim() && !onlyLib && pluginCards.length && (total > 0 || (searched && !plainShown))}<PluginCards cards={pluginCards} testid="search-plugin-sections" />{/if}
 	</div>
 </section>
 {#if revealing}<MosaicReveal ondone={() => (revealing = false)} />{/if}

@@ -495,6 +495,10 @@ Topic `event` is a History entry, with `kind` and `summary`:
 
 A card is plain data. `title` and each row's `text` are needed. Text is up to 200 characters with no `<` or `>`; `value` is one line of up to 12. Up to 20 rows, and unknown fields are refused. `link` is a HolyArrs page or a website the owner approved for your plugin. A slow or invalid answer is left out.
 
+### Search page sections
+
+`pages.search-section`, hook `search`. When a signed-in person without an age limit searches, you get op `"search"` with `{"query": "dune", "scope": "all"}` (`scope` is `all`, `movie`, `show`, `music` or `people`) and have 2 seconds. Answer a plain-data card as above, or `null` for nothing. Age-limited accounts never send queries to plugins. A slow or invalid answer is left out.
+
 ### Home widget
 
 `pages.home-widget`. There are no jobs: send one card, shaped as above, with `PUT /api/v1/plugin-hooks/home-widget`. It replaces the last one and answers `204`, or `400` with why. Send it again on every start. A link to a website the owner later removes is dropped from the row.

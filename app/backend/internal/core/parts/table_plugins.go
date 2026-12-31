@@ -5,7 +5,9 @@ package parts
 // like the other plugin hooks.
 func init() {
 	for _, r := range []string{"GET /api/v1/plugin-hooks/mediaserver", "POST /api/v1/plugin-hooks/mediaserver",
-		"GET /api/v1/plugin-hooks/lists", "POST /api/v1/plugin-hooks/lists"} {
+		"GET /api/v1/plugin-hooks/lists", "POST /api/v1/plugin-hooks/lists",
+		"GET /api/v1/plugin-hooks/search", "POST /api/v1/plugin-hooks/search",
+		"GET /api/v1/search/plugin-sections"} {
 		routeOwners[r] = Core
 	}
 	// The picker of lists plugins offer belongs to Outside lists.

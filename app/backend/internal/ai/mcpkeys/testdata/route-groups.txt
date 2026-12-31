@@ -269,6 +269,7 @@ GET /api/v1/plugin-hooks/pages see
 GET /api/v1/plugin-hooks/process see
 GET /api/v1/plugin-hooks/release-policy see
 GET /api/v1/plugin-hooks/releases see
+GET /api/v1/plugin-hooks/search see
 GET /api/v1/plugin-hooks/sections see
 GET /api/v1/plugin-hooks/subtitles see
 GET /api/v1/plugin-hooks/tools see
@@ -294,6 +295,7 @@ GET /api/v1/rename see
 GET /api/v1/reports see
 GET /api/v1/schedules see
 GET /api/v1/search see
+GET /api/v1/search/plugin-sections see
 GET /api/v1/search/suggest see
 GET /api/v1/searches see
 GET /api/v1/settings/ai settings
@@ -664,6 +666,7 @@ POST /api/v1/plugin-hooks/pages add
 POST /api/v1/plugin-hooks/process add
 POST /api/v1/plugin-hooks/release-policy add
 POST /api/v1/plugin-hooks/releases add
+POST /api/v1/plugin-hooks/search control
 POST /api/v1/plugin-hooks/sections add
 POST /api/v1/plugin-hooks/stream add
 POST /api/v1/plugin-hooks/subtitles add

@@ -138,6 +138,13 @@ export async function titleSections(titleId: number): Promise<PluginCard[]> {
 	return r?.sections ?? [];
 }
 
+export async function searchSections(q: string, scope: string, signal?: AbortSignal): Promise<PluginCard[]> {
+	const term = q.trim();
+	if (!term) return [];
+	const r = await api.get<{ sections?: PluginCard[] }>(`/search/plugin-sections?q=${encodeURIComponent(term)}&scope=${encodeURIComponent(scope)}`, signal).catch(() => null);
+	return r?.sections ?? [];
+}
+
 export async function pluginPages(): Promise<PluginPageEntry[]> {
 	const r = await api.get<{ pages?: PluginPageEntry[] }>('/plugin-pages').catch(() => null);
 	return r?.pages ?? [];

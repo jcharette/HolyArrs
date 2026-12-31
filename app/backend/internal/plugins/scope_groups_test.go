@@ -29,6 +29,7 @@ func TestScopeGroups(t *testing.T) {
 		{"system logs and schedules", []string{"system.logs.read", "system.schedules.change"}, []ScopeGroup{{ID: "system", Change: true, Scopes: []string{"system.logs.read", "system.schedules.change"}}}},
 		{"assistant tools", []string{"assistant.tools"}, []ScopeGroup{{ID: "pages", Change: true, Scopes: []string{"assistant.tools"}}}},
 		{"title sections", []string{"pages.title-section"}, []ScopeGroup{{ID: "pages", Change: true, Scopes: []string{"pages.title-section"}, Warnings: []string{"sections"}}}},
+		{"search sections", []string{"pages.search-section"}, []ScopeGroup{{ID: "pages", Change: true, Scopes: []string{"pages.search-section"}, Warnings: []string{"search-sections"}}}},
 		{"downloader", []string{"sources.downloader"}, []ScopeGroup{{ID: "sources", Change: true, Scopes: []string{"sources.downloader"}, Warnings: []string{"downloader"}}}},
 	} {
 		if got := scopeGroups(&Access{Actions: c.actions}); !reflect.DeepEqual(got, c.want) {

@@ -115,7 +115,7 @@ func TestPluginHooksEndToEnd(t *testing.T) {
 	owner.csrf = setup.CSRF
 
 	all := []string{"sources.downloader", "sources.releases", "assistant.tools", "alerts.events.subscribe", "library.read",
-		"pages.title-section", "pages.add", "pages.home-widget", "requests.users.read", "media.stream"}
+		"pages.title-section", "pages.search-section", "pages.add", "pages.home-widget", "requests.users.read", "media.stream"}
 	tok := accounts.IssuePluginToken("stub", all)
 	t.Cleanup(func() { accounts.RevokePluginToken("stub"); reg.Drop("stub") })
 	p := stubPlugin{t: t, base: srv.URL, tok: tok}
@@ -219,13 +219,20 @@ func TestPluginHooksEndToEnd(t *testing.T) {
 		t.Fatal("no event")
 	}
 
-	// 5. Title section, 6. Home widget.
+	// 5. Title section, 5b. Search section, 6. Home widget.
 	p.serve(ctx, "sections", func(j hooks.Job) any {
 		return hooks.Card{Title: "On Trakt", Rows: []hooks.CardRow{{Text: "Watched twice"}}}
 	})
 	waitProvider(t, reg, hooks.Sections, "stub")
 	if b := owner.call("GET", "/api/v1/titles/4/plugin-sections", "", 200); !strings.Contains(string(b), "Watched twice") {
 		t.Errorf("sections %s", b)
+	}
+	p.serve(ctx, "search", func(j hooks.Job) any {
+		return hooks.Card{Title: "Live TV", Rows: []hooks.CardRow{{Value: "LIVE", Text: "Dune Marathon"}}}
+	})
+	waitProvider(t, reg, hooks.Search, "stub")
+	if b := owner.call("GET", "/api/v1/search/plugin-sections?q=dune&scope=all", "", 200); !strings.Contains(string(b), "Dune Marathon") {
+		t.Errorf("search sections %s", b)
 	}
 	// A figure row (value) reaches Home as sent.
 	if code, _ := p.do("PUT", "/api/v1/plugin-hooks/home-widget", hooks.Card{Title: "Now watching", Rows: []hooks.CardRow{{Value: "12", Text: "playing now"}}}); code != 204 {

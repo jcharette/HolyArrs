@@ -27,6 +27,8 @@ func scopeWarning(scope string) string {
 		return "downloader"
 	case scope == "pages.title-section":
 		return "sections"
+	case scope == "pages.search-section":
+		return "search-sections"
 	case scope == "library.artwork.set":
 		return "artwork"
 	case scope == "alerts.webhooks.send":

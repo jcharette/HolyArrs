@@ -269,6 +269,7 @@ GET /api/v1/plugin-hooks/pages auth=owner scope=admin assurance=false part=core
 GET /api/v1/plugin-hooks/process auth=owner scope=admin assurance=false part=core
 GET /api/v1/plugin-hooks/release-policy auth=owner scope=admin assurance=false part=core
 GET /api/v1/plugin-hooks/releases auth=owner scope=admin assurance=false part=core
+GET /api/v1/plugin-hooks/search auth=owner scope=admin assurance=false part=core
 GET /api/v1/plugin-hooks/sections auth=owner scope=admin assurance=false part=core
 GET /api/v1/plugin-hooks/subtitles auth=owner scope=admin assurance=false part=core
 GET /api/v1/plugin-hooks/tools auth=owner scope=admin assurance=false part=core
@@ -294,6 +295,7 @@ GET /api/v1/rename auth=manage_library scope=read assurance=false part=media
 GET /api/v1/reports auth=signed_in scope=read assurance=false part=core
 GET /api/v1/schedules auth=manage_library scope=read assurance=false part=core
 GET /api/v1/search auth=signed_in scope=read assurance=false part=media
+GET /api/v1/search/plugin-sections auth=signed_in scope=read assurance=false part=core
 GET /api/v1/search/suggest auth=signed_in scope=read assurance=false part=media
 GET /api/v1/searches auth=manage_library scope=read assurance=false part=media
 GET /api/v1/settings/ai auth=signed_in scope=admin assurance=false part=core
@@ -664,6 +666,7 @@ POST /api/v1/plugin-hooks/pages auth=owner scope=admin assurance=false part=core
 POST /api/v1/plugin-hooks/process auth=owner scope=admin assurance=false part=core
 POST /api/v1/plugin-hooks/release-policy auth=owner scope=admin assurance=false part=core
 POST /api/v1/plugin-hooks/releases auth=owner scope=admin assurance=false part=core
+POST /api/v1/plugin-hooks/search auth=owner scope=admin assurance=false part=core
 POST /api/v1/plugin-hooks/sections auth=owner scope=admin assurance=false part=core
 POST /api/v1/plugin-hooks/stream auth=owner scope=admin assurance=false part=core
 POST /api/v1/plugin-hooks/subtitles auth=owner scope=admin assurance=false part=core

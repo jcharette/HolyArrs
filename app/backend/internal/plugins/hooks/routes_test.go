@@ -307,6 +307,8 @@ func TestEveryHookHandlerChecksItsOwnScope(t *testing.T) {
 		{"POST", "/api/v1/plugin-hooks/releases", `{"job":"x"}`},
 		{"GET", "/api/v1/plugin-hooks/events", ""},
 		{"POST", "/api/v1/plugin-hooks/sections", `{"job":"x"}`},
+		{"GET", "/api/v1/plugin-hooks/search", ""},
+		{"POST", "/api/v1/plugin-hooks/search", `{"job":"x"}`},
 	} {
 		if w := g.do(plug("none"), c.m, c.p, c.body); w.Code != http.StatusForbidden {
 			t.Errorf("%s %s without its scope: %d %s", c.m, c.p, w.Code, w.Body)
