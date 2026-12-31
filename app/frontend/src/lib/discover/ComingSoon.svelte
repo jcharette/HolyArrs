@@ -6,6 +6,8 @@
 	import { DEFAULT_LOOK, type CaptionLook } from './calendar-captions.ts';
 	import CalTile from './CalTile.svelte';
 	import CalEmpty from './CalEmpty.svelte';
+	import CalPluginEvents from './CalPluginEvents.svelte';
+	import type { PluginCalendarEvent } from '#lib/ui/plugin-cards.ts';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { onDestroy } from 'svelte';
 	import type { CalendarEntry } from '#lib/core/types.ts';
@@ -17,8 +19,24 @@
 		onlater,
 		mode = 'library',
 		look = { ...DEFAULT_LOOK, region: 'global' },
-		onfollow
-	}: { entries: CalendarEntry[]; today: string; onlater: () => void; mode?: Follows; look?: CaptionLook; onfollow?: (e: CalendarEntry, on: boolean) => void } = $props();
+		onfollow,
+		pluginEvents = []
+	}: { entries: CalendarEntry[]; today: string; onlater: () => void; mode?: Follows; look?: CaptionLook; onfollow?: (e: CalendarEntry, on: boolean) => void; pluginEvents?: PluginCalendarEvent[] } = $props();
+
+	const peByDay = $derived.by(() => {
+		const m = new Map<string, PluginCalendarEvent[]>();
+		for (const ev of pluginEvents) {
+			const list = m.get(ev.date);
+			if (list) list.push(ev);
+			else m.set(ev.date, [ev]);
+		}
+		return m;
+	});
+	const tileBadges = (day: string, titleId: number) => (peByDay.get(day) ?? []).filter((e) => e.title_id && e.title_id === titleId && e.badge).map((e) => e.badge!);
+	const standaloneFor = (day: string, items: CalendarEntry[]) => {
+		const ids = new Set(items.map((x) => x.title_id));
+		return (peByDay.get(day) ?? []).filter((e) => !e.title_id || !ids.has(e.title_id));
+	};
 
 	const months = $derived(monthGroups(entries));
 	const at = (day: string) => new Date(day + 'T00:00:00');
@@ -64,11 +82,12 @@
 								{#if gs.length > 1}<h4 class="count">{thingCount(d.items.length)}</h4>{/if}
 								<div class="grid" data-testid="cal-day-grid">
 									{#if drawn.has(d.day)}
-										{#each gs as g (g.key)}<CalTile {g} {today} {mode} {look} {onfollow} compact={d.day !== today} />{/each}
+										{#each gs as g (g.key)}<CalTile {g} {today} {mode} {look} {onfollow} compact={d.day !== today} pluginBadges={tileBadges(d.day, g.lead.title_id)} />{/each}
 									{:else}
 										{#each gs as g (g.key)}<div class="ph" aria-hidden="true"><span class="pa"></span><span class="pc"></span></div>{/each}
 									{/if}
 								</div>
+								{#if drawn.has(d.day)}<CalPluginEvents events={standaloneFor(d.day, d.items)} />{/if}
 							</div>
 												</li>
 					{/each}

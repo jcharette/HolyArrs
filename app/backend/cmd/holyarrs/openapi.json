@@ -14764,6 +14764,19 @@
         "x-holyarrs-scope": "calendar_read"
       }
     },
+    "/api/v1/calendar/plugin-events": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Plain-data events from plugins that answered in time"
+          }
+        },
+        "summary": "Calendar events and badges from running plugins",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      }
+    },
     "/api/v1/collections": {
       "get": {
         "description": "Lists provider-identified movie series that currently have at least one active movie in the Library. For a Kid (a member with an age-rating limit), a series is listed only when it holds a movie their limit allows, and owned_titles counts only those.",
@@ -29910,6 +29923,30 @@
           }
         },
         "summary": "Answer a bot-check page",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/plugin-hooks/calendar": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "A job, or 204 when none came"
+          }
+        },
+        "summary": "Next calendar-events request for a plugin",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      },
+      "post": {
+        "responses": {
+          "204": {
+            "description": "Answer taken"
+          }
+        },
+        "summary": "Answer a calendar-events request",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "owner",
         "x-holyarrs-scope": "admin"

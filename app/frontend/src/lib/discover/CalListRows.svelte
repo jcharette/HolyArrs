@@ -9,6 +9,8 @@
 	import FollowWho from './FollowWho.svelte';
 	import CalThumb from './CalThumb.svelte';
 	import CalWindow from './CalWindow.svelte';
+	import CalPluginEvents from './CalPluginEvents.svelte';
+	import type { PluginCalendarEvent } from '#lib/ui/plugin-cards.ts';
 	import type { CalendarEntry } from '#lib/core/types.ts';
 	import { to } from '#lib/core/paths.ts';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -23,7 +25,8 @@
 		follows,
 		flipping = null,
 		ahead = '',
-		onfollow
+		onfollow,
+		pluginEvents = []
 	}: {
 		days: { day: string; items: CalendarEntry[] }[];
 		layout: 1 | 2 | 3;
@@ -33,7 +36,23 @@
 		flipping?: number | null;
 		/** A closing line under the list ("Nothing from today on"), kept to the list's width. */ ahead?: string;
 		onfollow: (e: CalendarEntry, on: boolean) => void;
+		pluginEvents?: PluginCalendarEvent[];
 	} = $props();
+
+	const peByDay = $derived.by(() => {
+		const m = new Map<string, PluginCalendarEvent[]>();
+		for (const ev of pluginEvents) {
+			const list = m.get(ev.date);
+			if (list) list.push(ev);
+			else m.set(ev.date, [ev]);
+		}
+		return m;
+	});
+	const rowBadges = (day: string, titleId: number) => (peByDay.get(day) ?? []).filter((e) => e.title_id && e.title_id === titleId && e.badge).map((e) => e.badge!);
+	const standaloneFor = (day: string, groups: { lead: CalendarEntry }[]) => {
+		const ids = new Set(groups.map((x) => x.lead.title_id));
+		return (peByDay.get(day) ?? []).filter((e) => !e.title_id || !ids.has(e.title_id));
+	};
 
 	const dotWord = $derived({ have: t('discover.calListRows.inTheLibrary'), missing: t('discover.calListRows.missing'), getting: t('discover.calListRows.downloading'), problem: t('discover.calListRows.needsAttention'), upcoming: t('discover.calListRows.comingUp'), notkept: t('discover.titleLibrary.notKeptUpToDate') });
 	const locale = $derived(appLocale());
@@ -133,7 +152,7 @@
 								<span class="sub" data-testid="cal-cap"><span class="s1"><span class="sd {c.dot}" title={dotWord[c.dot]} aria-hidden="true"></span><span class="sr-only">{dotWord[c.dot]}. </span>{#if layout !== 3}<span class="tp" class:quiet={c.w.quiet}>{c.w.when}{#if c.a}&nbsp;·&nbsp;{/if}</span>{/if}{#if c.short}<span class="ep-long">{c.a}</span><span class="ep-short" aria-hidden="true">{c.short}</span>{:else}{c.a}{/if}</span>{#if c.b}<span class="sep">&nbsp;·&nbsp;</span><span class="s2">{c.b}</span>{/if}{#if follows === 'everyone'}<span class="who"><FollowWho {e} size={14} /></span>{/if}</span>
 								{#if c.season}<span class="season" class:full={c.season.full} data-testid="cal-season">{c.season.words}</span>{/if}
 							</span>
-							<span class="net">{#if c.chip}<span>{c.chip}</span>{/if}</span>
+							<span class="net">{#if c.chip}<span>{c.chip}</span>{/if}{#each rowBadges(d.day, e.title_id) as pb (pb)}<Badge label={pb} />{/each}</span>
 							<span class="bell" class:on={e.following}>
 								<IconButton icon={e.following ? 'bellOn' : 'bell'} size="sm" tipSide="below-end" label={e.following ? t('discover.calListRows.unfollow', { name: e.name }) : t('discover.calListRows.follow', { name: e.name })} aria-pressed={!!e.following} disabled={flipping === e.title_id} onclick={() => onfollow(e, !e.following)} data-testid="cal-follow" />
 							</span>
@@ -143,6 +162,7 @@
 					<li class="ph" aria-hidden="true" style="--n: {d.groups.length}; --half: {Math.ceil(d.groups.length / 2)}"></li>
 				{/if}
 			</ul>
+			{#if !io || drawn.has(d.day)}<CalPluginEvents events={standaloneFor(d.day, d.groups)} />{/if}
 		</section>
 	{/each}
 	{#if ahead}<p class="none" data-testid="cal-nothing-ahead"><i aria-hidden="true"></i>{ahead}</p>{/if}

@@ -115,7 +115,7 @@ func TestPluginHooksEndToEnd(t *testing.T) {
 	owner.csrf = setup.CSRF
 
 	all := []string{"sources.downloader", "sources.releases", "assistant.tools", "alerts.events.subscribe", "library.read",
-		"pages.title-section", "pages.add", "pages.home-widget", "requests.users.read", "media.stream"}
+		"pages.title-section", "pages.calendar", "pages.add", "pages.home-widget", "requests.users.read", "media.stream"}
 	tok := accounts.IssuePluginToken("stub", all)
 	t.Cleanup(func() { accounts.RevokePluginToken("stub"); reg.Drop("stub") })
 	p := stubPlugin{t: t, base: srv.URL, tok: tok}
@@ -219,13 +219,20 @@ func TestPluginHooksEndToEnd(t *testing.T) {
 		t.Fatal("no event")
 	}
 
-	// 5. Title section, 6. Home widget.
+	// 5. Title section, 5b. Calendar events, 6. Home widget.
 	p.serve(ctx, "sections", func(j hooks.Job) any {
 		return hooks.Card{Title: "On Trakt", Rows: []hooks.CardRow{{Text: "Watched twice"}}}
 	})
 	waitProvider(t, reg, hooks.Sections, "stub")
 	if b := owner.call("GET", "/api/v1/titles/4/plugin-sections", "", 200); !strings.Contains(string(b), "Watched twice") {
 		t.Errorf("sections %s", b)
+	}
+	p.serve(ctx, "calendar", func(j hooks.Job) any {
+		return []hooks.CalendarEvent{{Date: "2026-12-31", Title: "Bruins", Badge: "REC"}}
+	})
+	waitProvider(t, reg, hooks.Calendar, "stub")
+	if b := owner.call("GET", "/api/v1/calendar/plugin-events?from=2026-12-30&to=2027-01-02", "", 200); !strings.Contains(string(b), "Bruins") {
+		t.Errorf("calendar events %s", b)
 	}
 	// A figure row (value) reaches Home as sent.
 	if code, _ := p.do("PUT", "/api/v1/plugin-hooks/home-widget", hooks.Card{Title: "Now watching", Rows: []hooks.CardRow{{Value: "12", Text: "playing now"}}}); code != 204 {

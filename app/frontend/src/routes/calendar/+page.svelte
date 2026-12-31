@@ -10,6 +10,8 @@
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import Popover from '#lib/ui/Popover.svelte';
+	import CalPluginEvents from '#lib/discover/CalPluginEvents.svelte';
+	import { calendarEvents, type PluginCalendarEvent } from '#lib/ui/plugin-cards.ts';
 	import { setFollow } from '#lib/ui/follow.ts';
 	import { rebaseBar, ComingSoon, MiniMonth, CalListRows, DEFAULT_LOOK, type CaptionLook, byDay, entryKey, readMonthHidden, saveMonthHidden, shows, weekStart, addDays, entryDay, weekRange, rangeChunks, titlesFromAddress, missingToSearch, searchBody, oneMovieDate, movieFactsFromEntries, followsOk, withFollow, readFollows, saveFollows, startFollows, type Follows, type MovieFacts, ymd, readView, saveView, startView, type CalendarView, type TitlesShown, MovieDatePick, nameMovieDate, startMovieDate, type MovieDate } from '#lib/discover/index.ts';
 	import { partOff, partOn } from '#lib/mediafiles/index.ts';
@@ -44,6 +46,7 @@
 	let placed = !!askedMonth;
 	let end = $state(addDays(askedMonth ?? today0, 7 * REACH));
 	let entries = $state<CalendarEntry[]>([]);
+	let pluginEventsRaw = $state<PluginCalendarEvent[]>([]);
 	let libraryEmpty = $state(false);
 	let loaded = $state(false);
 	let fetching = $state(false);
@@ -80,6 +83,17 @@
 	// The days in view for the type picked, before the filters (what the counts count).
 	const base = $derived(pool.filter((e) => entryDay(e) >= firstDay && entryDay(e) < lastDay && shows(e, which)));
 	const shown = $derived(base.filter(filterOk));
+	const pluginEvents = $derived.by(() => {
+		const inRange = pluginEventsRaw.filter((e) => e.date >= firstDay && e.date < lastDay);
+		if (!personal) return inRange;
+		const ids = new Set(shown.map((x) => x.title_id));
+		return inRange.filter((e) => e.title_id && ids.has(e.title_id));
+	});
+	const pluginOnlyEvents = $derived.by(() => {
+		if (which !== 'all' || personal) return [];
+		const days = new Set(shown.map((x) => entryDay(x)));
+		return pluginEvents.filter((e) => !days.has(e.date));
+	});
 	const filteredOut = $derived(shown.length === 0 && base.length > 0);
 	// Dates from today on under the other filters, for the empty page's one line (said once the year has loaded).
 	const soonCount = $derived(base.filter((e) => entryDay(e) >= todayKey).length);
@@ -208,6 +222,9 @@
 			const r = range;
 			// The server takes up to a year per query; a longer stretch is asked in pieces.
 			const parts = await Promise.all(rangeChunks(r.from, r.to).map((c) => api.get<CalendarAnswer>(`/calendar?from=${c.from}&to=${c.to}`)));
+			void Promise.all(rangeChunks(r.from, r.to).map((c) => calendarEvents(c.from, c.to))).then((peParts) => {
+				if (n === asks) pluginEventsRaw = peParts.flat();
+			});
 			if (n !== asks) return;
 			const seen = new Set<string>();
 			entries = parts.flatMap((c) => c.dates ?? []).filter((e) => !seen.has(entryKey(e)) && !!seen.add(entryKey(e)));
@@ -532,13 +549,14 @@
 							<EmptyState compact icon="calendar" title={follows === 'mine' ? t('discover.calendar.nothingYouFollow') : follows === 'kept' ? t('discover.calendar.nothingKept') : t('discover.calendar.nothingAnyoneFollows')} text={end < latest || fetching ? t('discover.calendar.lookingFurther') : soonCount === 1 ? t('discover.calendar.soonOne') : soonCount ? t('discover.calendar.soonOther', { n: soonCount }) : t('discover.calendar.soonNone')} action={personal ? undefined : { label: t('discover.calendar.showWholeLibrary'), onclick: clearFilters }} />
 						</div>
 										{:else if view === 'cards'}
-						<ComingSoon entries={shown} today={todayKey} onlater={scroller.more} mode={follows} {look} onfollow={flipFollow} />
+						<ComingSoon entries={shown} today={todayKey} onlater={scroller.more} mode={follows} {look} onfollow={flipFollow} {pluginEvents} />
 					{:else if agenda.length === 0}
 						<EmptyState compact icon="calendar" title={t('discover.calendar.noDatesFrom', { rangeName })} />
 					{:else}
 						<!-- Another choice of dates starts afresh: days drawn before would all fill up with the new list's rows at once. -->
-						{#key follows}<CalListRows days={agenda} layout={1} today={todayKey} {look} {follows} {flipping} ahead={nothingAhead ? t('discover.calendarScroll.nothingFromToday') : ''} onfollow={flipFollow} />{/key}
+						{#key follows}<CalListRows days={agenda} layout={1} today={todayKey} {look} {follows} {flipping} ahead={nothingAhead ? t('discover.calendarScroll.nothingFromToday') : ''} onfollow={flipFollow} {pluginEvents} />{/key}
 					{/if}
+					{#if pluginOnlyEvents.length}<div class="pe-extra"><CalPluginEvents events={pluginOnlyEvents} /></div>{/if}
 				</div>
 			{/key}
 			{#if nothingAhead && (view === 'cards' || filteredOut || agenda.length === 0)}<p class="more-note ahead" data-testid="cal-nothing-ahead">{t('discover.calendarScroll.nothingFromToday')}</p>{/if}
@@ -657,6 +675,7 @@
 	.view-in { animation: view-in var(--dur-slow) var(--ease-out) both; }
 	@keyframes view-in { from { opacity: 0; transform: translateY(8px); } }
 	.endless { height: 1px; }
+	.pe-extra { margin-top: 16px; }
 	.ahead { text-align: center; }
 	.more-note { margin-top: 18px; color: var(--text-muted); font: var(--t-callout); }
 

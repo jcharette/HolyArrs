@@ -119,6 +119,7 @@ GET /api/v1/backups/{name} auth=owner scope=admin assurance=true part=core
 GET /api/v1/bridges auth=manage_library scope=read assurance=false part=core
 GET /api/v1/calendar auth=signed_in scope=read assurance=false part=media
 GET /api/v1/calendar.ics auth=signed_in scope=calendar_read assurance=false part=media
+GET /api/v1/calendar/plugin-events auth=signed_in scope=read assurance=false part=core
 GET /api/v1/collections auth=signed_in scope=read assurance=false part=movies
 GET /api/v1/collections/missing auth=signed_in scope=read assurance=false part=movies
 GET /api/v1/collections/{id} auth=signed_in scope=read assurance=false part=movies
@@ -258,6 +259,7 @@ GET /api/v1/people/{id} auth=signed_in scope=read assurance=false part=movies
 GET /api/v1/pick-rules auth=manage_library scope=read assurance=false part=media
 GET /api/v1/pick-rules/{id} auth=manage_library scope=read assurance=false part=media
 GET /api/v1/plugin-hooks/botcheck auth=owner scope=admin assurance=false part=core
+GET /api/v1/plugin-hooks/calendar auth=owner scope=admin assurance=false part=core
 GET /api/v1/plugin-hooks/downloader auth=owner scope=admin assurance=false part=core
 GET /api/v1/plugin-hooks/events auth=owner scope=admin assurance=false part=core
 GET /api/v1/plugin-hooks/import-check auth=owner scope=admin assurance=false part=core
@@ -653,6 +655,7 @@ POST /api/v1/pick-rules auth=settings scope=write assurance=false part=media
 POST /api/v1/pick-rules/{id}/trash auth=settings scope=write assurance=false part=media
 POST /api/v1/plugin-hooks/artwork auth=owner scope=admin assurance=false part=core
 POST /api/v1/plugin-hooks/botcheck auth=owner scope=admin assurance=false part=core
+POST /api/v1/plugin-hooks/calendar auth=owner scope=admin assurance=false part=core
 POST /api/v1/plugin-hooks/downloader auth=owner scope=admin assurance=false part=core
 POST /api/v1/plugin-hooks/import-check auth=owner scope=admin assurance=false part=core
 POST /api/v1/plugin-hooks/link auth=owner scope=admin assurance=false part=core

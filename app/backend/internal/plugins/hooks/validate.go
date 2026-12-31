@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -94,7 +95,72 @@ const (
 	pagesMax = 8
 	// headingMax keeps a plugin's own sidebar heading to one short line.
 	headingMax = 40
+	// calendarEventsMax caps how many events a plugin may return for a range.
+	calendarEventsMax = 200
+	calTimeMax        = 16
+	calBadgeMax       = 24
 )
+
+// CalendarEvent is one dated badge or standalone event a plugin adds to the
+// Calendar: plain data only, never markup or script.
+type CalendarEvent struct {
+	Date    string `json:"date"`
+	Time    string `json:"time,omitempty"`
+	Title   string `json:"title"`
+	Sub     string `json:"sub,omitempty"`
+	Badge   string `json:"badge,omitempty"`
+	TitleID int64  `json:"title_id,omitempty"`
+	Link    string `json:"link,omitempty"`
+}
+
+// CheckCalendarEvents validates a plugin's calendar event list strictly.
+func CheckCalendarEvents(b []byte, hostOK func(host string) bool) ([]CalendarEvent, error) {
+	var es []CalendarEvent
+	if err := decodeStrict(b, &es); err != nil {
+		return nil, err
+	}
+	if len(es) > calendarEventsMax {
+		return nil, fmt.Errorf("more than %d events", calendarEventsMax)
+	}
+	for i, e := range es {
+		if len(e.Date) != 10 {
+			return nil, fmt.Errorf("event %d: date must be YYYY-MM-DD", i+1)
+		}
+		if _, err := time.Parse("2006-01-02", e.Date); err != nil {
+			return nil, fmt.Errorf("event %d: date must be YYYY-MM-DD", i+1)
+		}
+		if err := plainText(e.Title, true); err != nil {
+			return nil, fmt.Errorf("event %d: title: %w", i+1, err)
+		}
+		if err := plainText(e.Sub, false); err != nil {
+			return nil, fmt.Errorf("event %d: sub: %w", i+1, err)
+		}
+		if err := plainText(e.Time, false); err != nil {
+			return nil, fmt.Errorf("event %d: time: %w", i+1, err)
+		}
+		if (e.Time != "" && strings.TrimSpace(e.Time) == "") || utf8.RuneCountInString(e.Time) > calTimeMax || strings.ContainsAny(e.Time, "\n\r\t") {
+			return nil, fmt.Errorf("event %d: time is over %d characters or not one line", i+1, calTimeMax)
+		}
+		if err := plainText(e.Badge, false); err != nil {
+			return nil, fmt.Errorf("event %d: badge: %w", i+1, err)
+		}
+		if (e.Badge != "" && strings.TrimSpace(e.Badge) == "") || utf8.RuneCountInString(e.Badge) > calBadgeMax || strings.ContainsAny(e.Badge, "\n\r\t") {
+			return nil, fmt.Errorf("event %d: badge is over %d characters or not one line", i+1, calBadgeMax)
+		}
+		if e.TitleID < 0 {
+			return nil, fmt.Errorf("event %d: bad title id", i+1)
+		}
+		if e.Link != "" {
+			if err := checkLink(e.Link, hostOK); err != nil {
+				return nil, fmt.Errorf("event %d: %w", i+1, err)
+			}
+		}
+	}
+	if es == nil {
+		es = []CalendarEvent{}
+	}
+	return es, nil
+}
 
 var (
 	nameRe = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)

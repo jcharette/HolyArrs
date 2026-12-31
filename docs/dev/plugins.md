@@ -495,6 +495,10 @@ Topic `event` is a History entry, with `kind` and `summary`:
 
 A card is plain data. `title` and each row's `text` are needed. Text is up to 200 characters with no `<` or `>`; `value` is one line of up to 12. Up to 20 rows, and unknown fields are refused. `link` is a HolyArrs page or a website the owner approved for your plugin. A slow or invalid answer is left out.
 
+### Calendar events
+
+`pages.calendar`, hook `calendar`. When a signed-in person without an age limit opens the Calendar, you get op `"events"` with `{"from": "2026-12-01", "to": "2026-12-31"}` (`to` exclusive) and have 2 seconds. Answer a JSON list of up to 200 plain-data events (`date`, optional `time`, `title`, optional `sub`, optional `badge`, optional `title_id`, optional `link`), or `[]` / `null` for nothing. Events with a `title_id` attach their `badge` to matching Library entries on that date; events without a matching Library entry appear as standalone items for that day. Age-limited accounts never send requests to plugins. A slow or invalid answer is left out.
+
 ### Home widget
 
 `pages.home-widget`. There are no jobs: send one card, shaped as above, with `PUT /api/v1/plugin-hooks/home-widget`. It replaces the last one and answers `204`, or `400` with why. Send it again on every start. A link to a website the owner later removes is dropped from the row.

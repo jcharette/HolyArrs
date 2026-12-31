@@ -21,7 +21,8 @@
 		mode = 'library',
 		look = { ...DEFAULT_LOOK, region: 'global' },
 		onfollow,
-		compact = false
+		compact = false,
+		pluginBadges = []
 	}: {
 		g: CalGroup;
 		today: string;
@@ -30,6 +31,7 @@
 		/** Which caption each kind shows. */ look?: CaptionLook;
 		/** Follow or stop following the title (a bell on the art). */ onfollow?: (e: CalendarEntry, on: boolean) => void;
 		/** A slim row: small picture, name beside it (every day but today). */ compact?: boolean;
+		/** Optional plain-data badges attached by running plugins. */ pluginBadges?: string[];
 	} = $props();
 
 	const e = $derived<CalendarEntry>(g.lead);
@@ -68,7 +70,7 @@
 			{/if}
 			<span class="scrim" aria-hidden="true"></span>
 			<span class="on-art" aria-hidden="true">
-				<span class="tags">{#each badges as b (b)}<Badge label={b} on="art" />{/each}{#if season && !compact}<span data-testid="cal-season"><Badge label={season.words} on="art" /></span>{/if}</span>
+				<span class="tags">{#each badges as b (b)}<Badge label={b} on="art" />{/each}{#each pluginBadges as pb (pb)}<Badge label={pb} on="art" />{/each}{#if season && !compact}<span data-testid="cal-season"><Badge label={season.words} on="art" /></span>{/if}</span>
 				<span class="name">{entryTitle(e)}</span>
 			</span>
 		</a>

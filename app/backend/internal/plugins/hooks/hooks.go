@@ -16,6 +16,7 @@ const (
 	Tools      = "tools"
 	Events     = "events"
 	Sections   = "sections"
+	Calendar   = "calendar"
 	Pages      = "pages"
 	Botcheck   = "botcheck"
 	// MediaServer is a media server a plugin serves (plugin://<id>).
@@ -31,6 +32,7 @@ var Scopes = map[string]string{
 	Tools:         "assistant.tools",
 	Events:        "alerts.events.subscribe",
 	Sections:      "pages.title-section",
+	Calendar:      "pages.calendar",
 	Pages:         "pages.add",
 	Botcheck:      "sources.botcheck",
 	ReleasePolicy: "sources.release-policy",

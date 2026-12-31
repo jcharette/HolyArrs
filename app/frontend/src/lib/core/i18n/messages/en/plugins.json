@@ -368,6 +368,7 @@
 	"plugins.warn.forward": "Sees everything sent through it, including sign-ins",
 	"plugins.warn.downloader": "Receives release files and magnet links; magnet tracker addresses can include your passkeys",
 	"plugins.warn.sections": "Sees which titles people open",
+	"plugins.warn.calendar-events": "Adds events and badges to your calendar",
 	"plugins.warn.files": "Can change your media files",
 	"plugins.warn.delete": "Can delete titles, files or downloads",
 	"plugins.warn.approve": "Can approve and turn down requests",

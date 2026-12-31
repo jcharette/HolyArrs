@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/startup"
@@ -96,6 +97,8 @@ func (h *Handlers) Routes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/v1/plugin-hooks/events", h.next(Events))
 	m.HandleFunc("GET /api/v1/plugin-hooks/sections", h.next(Sections))
 	m.HandleFunc("POST /api/v1/plugin-hooks/sections", h.answer(Sections))
+	m.HandleFunc("GET /api/v1/plugin-hooks/calendar", h.next(Calendar))
+	m.HandleFunc("POST /api/v1/plugin-hooks/calendar", h.answer(Calendar))
 	m.HandleFunc("GET /api/v1/plugin-hooks/pages", h.next(Pages))
 	m.HandleFunc("POST /api/v1/plugin-hooks/pages", h.answer(Pages))
 	m.HandleFunc("PUT /api/v1/plugin-hooks/pages", h.declarePages)
@@ -127,6 +130,7 @@ func (h *Handlers) Routes(m *http.ServeMux) {
 	// App side.
 	m.HandleFunc("GET /api/v1/plugin-widgets", h.widgets)
 	m.HandleFunc("GET /api/v1/titles/{id}/plugin-sections", h.sections)
+	m.HandleFunc("GET /api/v1/calendar/plugin-events", h.calendarEvents)
 	m.HandleFunc("GET /api/v1/plugin-pages", h.pages)
 	m.HandleFunc("POST /api/v1/plugin-pages/{plugin}/{page}/open", h.openPage)
 	m.HandleFunc("POST /api/v1/plugin-pages/{plugin}/call", h.bridge)
@@ -437,6 +441,83 @@ func (h *Handlers) sections(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"sections": out})
+}
+
+// PluginCalendarEvent is one validated calendar event tagged with its plugin id.
+type PluginCalendarEvent struct {
+	Plugin string `json:"plugin"`
+	CalendarEvent
+}
+
+// calendarEvents asks every calendar plugin for dated badges and standalone
+// events in [from, to), concurrently and briefly. Age-limited accounts never
+// receive unfiltered plugin calendar events.
+func (h *Handlers) calendarEvents(w http.ResponseWriter, r *http.Request) {
+	if who, ok := webserver.From(r.Context()); ok && who.MaxRating != "" {
+		webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"events": []PluginCalendarEvent{}})
+		return
+	}
+	q := r.URL.Query()
+	from := time.Now().UTC().Truncate(24 * time.Hour)
+	to := from.AddDate(0, 0, 30)
+	var err error
+	if v := q.Get("from"); v != "" {
+		if from, err = time.Parse("2006-01-02", v); err != nil {
+			webserver.Fail(w, http.StatusBadRequest, "from must be YYYY-MM-DD")
+			return
+		}
+		if q.Get("to") == "" {
+			to = from.AddDate(0, 0, 30)
+		}
+	}
+	if v := q.Get("to"); v != "" {
+		if to, err = time.Parse("2006-01-02", v); err != nil {
+			webserver.Fail(w, http.StatusBadRequest, "to must be YYYY-MM-DD")
+			return
+		}
+	}
+	if !to.After(from) || to.Sub(from) > 366*24*time.Hour {
+		webserver.Fail(w, http.StatusBadRequest, "to must be after from, at most a year later")
+		return
+	}
+	providers := h.Reg.Broker.Providers(Calendar)
+	if len(providers) == 0 {
+		webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"events": []PluginCalendarEvent{}})
+		return
+	}
+	fromStr := from.Format("2006-01-02")
+	toStr := to.Format("2006-01-02")
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+	per := make([][]PluginCalendarEvent, len(providers))
+	var wg sync.WaitGroup
+	for i, p := range providers {
+		wg.Add(1)
+		go func(idx int, plug string) {
+			defer wg.Done()
+			raw, err := h.Reg.Broker.Call(ctx, plug, Calendar, "events", map[string]string{"from": fromStr, "to": toStr}, 2*time.Second)
+			if err != nil || len(raw) == 0 || string(raw) == "null" {
+				return
+			}
+			es, err := CheckCalendarEvents(raw, func(host string) bool { return h.HostOK != nil && h.HostOK(plug, host) })
+			if err != nil {
+				return
+			}
+			kept := make([]PluginCalendarEvent, 0, len(es))
+			for _, e := range es {
+				if e.Date >= fromStr && e.Date < toStr {
+					kept = append(kept, PluginCalendarEvent{Plugin: plug, CalendarEvent: e})
+				}
+			}
+			per[idx] = kept
+		}(i, p)
+	}
+	wg.Wait()
+	out := []PluginCalendarEvent{}
+	for _, list := range per {
+		out = append(out, list...)
+	}
+	webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"events": out})
 }
 
 // mediaFetch says whether r is a media element or plain fetch of the file,

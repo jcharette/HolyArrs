@@ -138,6 +138,22 @@ export async function titleSections(titleId: number): Promise<PluginCard[]> {
 	return r?.sections ?? [];
 }
 
+export interface PluginCalendarEvent {
+	plugin: string;
+	date: string;
+	time?: string;
+	title: string;
+	sub?: string;
+	badge?: string;
+	title_id?: number;
+	link?: string;
+}
+
+export async function calendarEvents(from: string, to: string): Promise<PluginCalendarEvent[]> {
+	const r = await api.get<{ events?: PluginCalendarEvent[] }>(`/calendar/plugin-events?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`).catch(() => null);
+	return r?.events ?? [];
+}
+
 export async function pluginPages(): Promise<PluginPageEntry[]> {
 	const r = await api.get<{ pages?: PluginPageEntry[] }>('/plugin-pages').catch(() => null);
 	return r?.pages ?? [];

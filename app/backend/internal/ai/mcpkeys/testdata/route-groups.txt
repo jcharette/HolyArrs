@@ -119,6 +119,7 @@ GET /api/v1/backups/{name} admin
 GET /api/v1/bridges see
 GET /api/v1/calendar see
 GET /api/v1/calendar.ics see
+GET /api/v1/calendar/plugin-events see
 GET /api/v1/collections see
 GET /api/v1/collections/missing see
 GET /api/v1/collections/{id} see
@@ -258,6 +259,7 @@ GET /api/v1/people/{id} see
 GET /api/v1/pick-rules see
 GET /api/v1/pick-rules/{id} see
 GET /api/v1/plugin-hooks/botcheck see
+GET /api/v1/plugin-hooks/calendar see
 GET /api/v1/plugin-hooks/downloader see
 GET /api/v1/plugin-hooks/events see
 GET /api/v1/plugin-hooks/import-check see
@@ -653,6 +655,7 @@ POST /api/v1/pick-rules settings
 POST /api/v1/pick-rules/{id}/trash delete
 POST /api/v1/plugin-hooks/artwork add
 POST /api/v1/plugin-hooks/botcheck add
+POST /api/v1/plugin-hooks/calendar add
 POST /api/v1/plugin-hooks/downloader add
 POST /api/v1/plugin-hooks/import-check add
 POST /api/v1/plugin-hooks/link add
