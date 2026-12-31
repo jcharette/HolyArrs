@@ -39,4 +39,11 @@ describe('plugin actions on a title', () => {
 			expect(withTitle('/f/pick.html', new URLSearchParams(q))).toBe('/f/pick.html');
 		}
 	});
+	it('forwards safe tab and q hints and drops unsafe ones', () => {
+		expect(withTitle('/f/dvr.html?theme=dark', new URLSearchParams('tab=search&q=boston_bruins'))).toBe('/f/dvr.html?theme=dark&tab=search&q=boston_bruins');
+		expect(withTitle('/f/dvr.html', new URLSearchParams('tab=search'))).toBe('/f/dvr.html?tab=search');
+		expect(withTitle('/f/dvr.html', new URLSearchParams('tab=Search&q=<script>'))).toBe('/f/dvr.html');
+		expect(withTitle('/f/dvr.html', new URLSearchParams(`q=${'a'.repeat(81)}`))).toBe('/f/dvr.html');
+		expect(withTitle('/f/dvr.html', new URLSearchParams('q=a%20b&tab=a_b'))).toBe('/f/dvr.html');
+	});
 });

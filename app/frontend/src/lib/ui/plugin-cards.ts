@@ -75,20 +75,29 @@ export function withPluginActions(items: MenuItem[], pages: PluginPageEntry[], k
 	return added.length ? [...items, ...(items.length ? [{ kind: 'separator' as const }] : []), ...added] : items;
 }
 
-// The page file's address with the title it was opened for. Anything but plain ids and a kind is dropped, and without a
-// plain episode id nothing of an episode's address is passed on.
+// The page file's address with the title (and optional safe tab/q navigation hints) it was opened for.
+// Anything outside the strict allow-lists is dropped, and without a plain episode id nothing of an episode's address is passed on.
 export function withTitle(src: string, query: Pick<URLSearchParams, 'get' | 'getAll'>): string {
 	const plain = (v: string) => /^[1-9]\d{0,14}$/.test(v);
+	const parts: string[] = [];
 	const id = query.get('title_id') ?? '';
 	const kind = query.get('kind') ?? '';
-	if (!plain(id) || (kind !== 'movie' && kind !== 'show' && kind !== 'episode')) return src;
-	let one = '';
-	if (kind === 'episode') {
-		const ep = query.get('episode_id') ?? '';
-		if (!plain(ep)) return src;
-		one = `&episode_id=${ep}${query.getAll('file_id').filter(plain).slice(0, mostFiles).map((f) => `&file_id=${f}`).join('')}`;
+	if (plain(id) && (kind === 'movie' || kind === 'show' || kind === 'episode')) {
+		if (kind !== 'episode') {
+			parts.push(`title_id=${id}`, `kind=${kind}`);
+		} else {
+			const ep = query.get('episode_id') ?? '';
+			if (plain(ep)) {
+				parts.push(`title_id=${id}`, `kind=${kind}`, `episode_id=${ep}`);
+				for (const f of query.getAll('file_id').filter(plain).slice(0, mostFiles)) parts.push(`file_id=${f}`);
+			}
+		}
 	}
-	return `${src}${src.includes('?') ? '&' : '?'}title_id=${id}&kind=${kind}${one}`;
+	const tab = query.get('tab') ?? '';
+	if (/^[a-z0-9-]{1,30}$/.test(tab)) parts.push(`tab=${tab}`);
+	const q = query.get('q') ?? '';
+	if (/^[a-z0-9._-]{1,80}$/.test(q)) parts.push(`q=${q}`);
+	return parts.length ? `${src}${src.includes('?') ? '&' : '?'}${parts.join('&')}` : src;
 }
 
 /** The owner's four choices for a page, as one value. */
